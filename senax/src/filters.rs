@@ -283,6 +283,10 @@ fn _fmt_join(f: &str, name: &&String, col: &&FieldDef, index: i32, foreign: &[St
             "{convert_domain_inner_type}",
             col.convert_domain_inner_type(),
         )
+        .replace(
+            "{convert_db_key_inner_type}",
+            col.convert_db_key_inner_type(),
+        )
         .replace("{convert_domain_factory}", col.convert_domain_factory())
         .replace(
             "{convert_impl_domain_outer_for_updater}",
@@ -391,9 +395,9 @@ fn _fmt_rel(f: &str, rel: &&RelDef, name: &&String, model: &&ModelDef, index: i3
             .map(|(k, v)| {
                 let name = _to_ident_name(k);
                 if v.not_null {
-                    format!("self.{name}()")
+                    format!("self.{name}().clone()")
                 } else {
-                    format!("self.{name}()?")
+                    format!("self.{name}()?.clone()")
                 }
             })
             .collect()

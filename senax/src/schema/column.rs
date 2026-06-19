@@ -3139,6 +3139,53 @@ impl FieldDef {
             DataType::UnSupported => unimplemented!(),
         }
     }
+    pub fn convert_db_key_inner_type(&self) -> &'static str {
+        if self.enum_class.is_some() {
+            return ".into()";
+        }
+        if self.id_class.is_some() || self.rel.is_some() || self.outer_db_rel.is_some() {
+                return ".inner().into()";
+        }
+        match self.data_type {
+            DataType::TinyInt => "",
+            DataType::SmallInt => "",
+            DataType::Int => "",
+            DataType::BigInt => "",
+            DataType::Float => "",
+            DataType::Double => "",
+            DataType::Char | DataType::IdVarchar | DataType::TextVarchar if !self.not_null => ".map(|v| v.as_str().to_string())",
+            DataType::Char | DataType::IdVarchar | DataType::TextVarchar => ".as_str().to_string()",
+            DataType::Boolean => "",
+            DataType::Text if !self.not_null => "",
+            DataType::Text => "",
+            DataType::Uuid => "",
+            DataType::BinaryUuid => "",
+            DataType::Binary | DataType::Varbinary | DataType::Blob if !self.not_null => "",
+            DataType::Binary | DataType::Varbinary | DataType::Blob => "",
+            DataType::NaiveDateTime => "",
+            DataType::UtcDateTime => "",
+            DataType::TimestampWithTimeZone => "",
+            DataType::Date => "",
+            DataType::Time => "",
+            DataType::Decimal => "",
+            DataType::ArrayInt if !self.not_null => "",
+            DataType::ArrayInt => "",
+            DataType::ArrayString if !self.not_null => "",
+            DataType::ArrayString => "",
+            DataType::Json | DataType::Jsonb if !self.not_null => "",
+            DataType::Json | DataType::Jsonb => "",
+            DataType::DbEnum if !self.not_null => "",
+            DataType::DbEnum => "",
+            DataType::DbSet if !self.not_null => "",
+            DataType::DbSet => "",
+            DataType::Point => unimplemented!(),
+            DataType::GeoPoint => unimplemented!(),
+            DataType::Geometry => unimplemented!(),
+            DataType::ValueObject => unimplemented!(),
+            DataType::AutoFk => unimplemented!(),
+            DataType::UnSupported => unimplemented!(),
+        }
+    }
     pub fn convert_impl_domain_outer_for_updater(&self, name: &str) -> String {
         let ident = format!("self._data.{}", _to_ident_name(name));
         let clone = self.clone_for_outer_str();

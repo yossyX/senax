@@ -4346,7 +4346,7 @@ checksum = "56e6fa9c48d24d85fb3de5ad847117517440f6beceb7798af16b4a87d616b8d0"
 
 [[package]]
 name = "senax"
-version = "0.4.0-alpha.15"
+version = "0.4.0-alpha.16"
 dependencies = [
  "Inflector",
  "anyhow",
@@ -4382,7 +4382,7 @@ dependencies = [
  "schemars",
  "semver",
  "senax-inflector 0.1.1 (registry+https://github.com/rust-lang/crates.io-index)",
- "senax-mysql-parser",
+ "senax-mysql-parser 0.1.10",
  "senax-pgsql-parser",
  "serde",
  "serde_json",
@@ -4421,7 +4421,7 @@ dependencies = [
 
 [[package]]
 name = "senax-common"
-version = "0.4.9"
+version = "0.4.10"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -4565,6 +4565,17 @@ dependencies = [
 [[package]]
 name = "senax-mysql-parser"
 version = "0.1.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d5dcb32393926fe96ad5c3a1445cc45256837cd099d777c92fcce7606a6bfbbe"
+dependencies = [
+ "derive_more",
+ "nom 8.0.0",
+ "serde",
+]
+
+[[package]]
+name = "senax-mysql-parser"
+version = "0.1.11"
 dependencies = [
  "derive_more",
  "nom 8.0.0",

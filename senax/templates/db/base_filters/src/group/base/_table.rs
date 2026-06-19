@@ -64,7 +64,7 @@ impl RelPk@{ rel_name|pascal }@ for _@{ pascal_name }@ {
         @%- if rel.non_equijoin %@
         None
         @%- else %@
-        Some(@{ rel.get_local_cols(rel_name, def)|fmt_join_with_paren("self._{raw_name}(){null_question}", ", ") }@.into())
+        Some(@{ rel.get_local_cols(rel_name, def)|fmt_join_with_paren("self._{raw_name}(){null_question}{clone}", ", ") }@.into())
         @%- endif %@
     }
 }
@@ -73,7 +73,7 @@ impl RelPk@{ rel_name|pascal }@ for _@{ pascal_name }@Updater {
         @%- if rel.non_equijoin %@
         None
         @%- else %@
-        Some(@{ rel.get_local_cols(rel_name, def)|fmt_join_with_paren("self._{raw_name}(){null_question}", ", ") }@.into())
+        Some(@{ rel.get_local_cols(rel_name, def)|fmt_join_with_paren("self._{raw_name}(){null_question}{clone}", ", ") }@.into())
         @%- endif %@
     }
 }
@@ -83,7 +83,7 @@ impl RelPk@{ rel_name|pascal }@ for _@{ pascal_name }@Cache {
         @%- if rel.non_equijoin %@
         None
         @%- else %@
-        Some(@{ rel.get_local_cols(rel_name, def)|fmt_join_with_paren("self._{raw_name}(){null_question}", ", ") }@.into())
+        Some(@{ rel.get_local_cols(rel_name, def)|fmt_join_with_paren("self._{raw_name}(){null_question}{clone}", ", ") }@.into())
         @%- endif %@
     }
 }
@@ -108,7 +108,7 @@ impl RelPk@{ rel_name|pascal }@ for _@{ pascal_name }@ {
         @%- if rel.non_equijoin %@
         None
         @%- else %@
-        Some(@{ rel.get_local_cols(rel_name, def)|fmt_join_with_paren("self._{raw_name}(){null_question}", ", ") }@.into())
+        Some(@{ rel.get_local_cols(rel_name, def)|fmt_join_with_paren("self._{raw_name}(){null_question}{clone}", ", ") }@.into())
         @%- endif %@
     }
 }
@@ -117,7 +117,7 @@ impl RelPk@{ rel_name|pascal }@ for _@{ pascal_name }@Updater {
         @%- if rel.non_equijoin %@
         None
         @%- else %@
-        Some(@{ rel.get_local_cols(rel_name, def)|fmt_join_with_paren("self._{raw_name}(){null_question}", ", ") }@.into())
+        Some(@{ rel.get_local_cols(rel_name, def)|fmt_join_with_paren("self._{raw_name}(){null_question}{clone}", ", ") }@.into())
         @%- endif %@
     }
 }
@@ -127,7 +127,7 @@ impl RelPk@{ rel_name|pascal }@ for _@{ pascal_name }@Cache {
         @%- if rel.non_equijoin %@
         None
         @%- else %@
-        Some(@{ rel.get_local_cols(rel_name, def)|fmt_join_with_paren("self._{raw_name}(){null_question}", ", ") }@.into())
+        Some(@{ rel.get_local_cols(rel_name, def)|fmt_join_with_paren("self._{raw_name}(){null_question}{clone}", ", ") }@.into())
         @%- endif %@
     }
 }
@@ -158,7 +158,7 @@ impl RelFil@{ rel_name|pascal }@ for _@{ pascal_name }@ {
         let pk: Primary = self.into();
         repo::Filter_::new_and()
         @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@
+            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@
     }
     fn in_filter(list: &[Self]) -> repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@::Filter_ {
         use repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@ as repo;
@@ -175,7 +175,7 @@ impl RelFil@{ rel_name|pascal }@ for _@{ pascal_name }@ {
             let pk: Primary = row.into();
             filter = filter.or(repo::Filter_::new_and()
             @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@);
+                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@);
         }
         filter
         @%- endif %@
@@ -187,7 +187,7 @@ impl RelFil@{ rel_name|pascal }@ for _@{ pascal_name }@Updater {
         let pk: Primary = self.into();
         repo::Filter_::new_and()
         @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@
+            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@
     }
     fn in_filter(list: &[Self]) -> repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@::Filter_ {
         use repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@ as repo;
@@ -204,7 +204,7 @@ impl RelFil@{ rel_name|pascal }@ for _@{ pascal_name }@Updater {
             let pk: Primary = row.into();
             filter = filter.or(repo::Filter_::new_and()
             @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@);
+                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@);
         }
         filter
         @%- endif %@
@@ -216,7 +216,7 @@ impl RelFil@{ rel_name|pascal }@ for &ForInsert {
         let pk: Primary = (&self._data).into();
         repo::Filter_::new_and()
         @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@
+            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@
     }
     fn in_filter(list: &[Self]) -> repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@::Filter_ {
         use repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@ as repo;
@@ -233,7 +233,7 @@ impl RelFil@{ rel_name|pascal }@ for &ForInsert {
             let pk: Primary = (&row._data).into();
             filter = filter.or(repo::Filter_::new_and()
             @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@);
+                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@);
         }
         filter
         @%- endif %@
@@ -246,7 +246,7 @@ impl RelFil@{ rel_name|pascal }@ for CacheWrapper {
         let pk: Primary = self.into();
         repo::Filter_::new_and()
         @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@
+            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@
     }
     fn in_filter(list: &[Self]) -> repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@::Filter_ {
         use repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@ as repo;
@@ -263,7 +263,7 @@ impl RelFil@{ rel_name|pascal }@ for CacheWrapper {
             let pk: Primary = row.into();
             filter = filter.or(repo::Filter_::new_and()
             @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@);
+                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@);
         }
         filter
         @%- endif %@
@@ -275,7 +275,7 @@ impl RelFil@{ rel_name|pascal }@ for _@{ pascal_name }@Cache {
         let pk: Primary = self.into();
         repo::Filter_::new_and()
         @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@
+            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@
     }
     fn in_filter(list: &[Self]) -> repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@::Filter_ {
         use repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@ as repo;
@@ -292,7 +292,7 @@ impl RelFil@{ rel_name|pascal }@ for _@{ pascal_name }@Cache {
             let pk: Primary = row.into();
             filter = filter.or(repo::Filter_::new_and()
             @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@);
+                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@);
         }
         filter
         @%- endif %@
@@ -373,7 +373,7 @@ impl RelFil@{ rel_name|pascal }@ for _@{ pascal_name }@ {
         let pk: Primary = self.into();
         repo::Filter_::new_and()
         @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@
+            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@
     }
     fn in_filter(list: &[Self]) -> repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@::Filter_ {
         use repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@ as repo;
@@ -390,7 +390,7 @@ impl RelFil@{ rel_name|pascal }@ for _@{ pascal_name }@ {
             let pk: Primary = row.into();
             filter = filter.or(repo::Filter_::new_and()
             @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@);
+                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@);
         }
         filter
         @%- endif %@
@@ -402,7 +402,7 @@ impl RelFil@{ rel_name|pascal }@ for _@{ pascal_name }@Updater {
         let pk: Primary = self.into();
         repo::Filter_::new_and()
         @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@
+            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@
     }
     fn in_filter(list: &[Self]) -> repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@::Filter_ {
         use repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@ as repo;
@@ -419,7 +419,7 @@ impl RelFil@{ rel_name|pascal }@ for _@{ pascal_name }@Updater {
             let pk: Primary = row.into();
             filter = filter.or(repo::Filter_::new_and()
             @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@);
+                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@);
         }
         filter
         @%- endif %@
@@ -431,7 +431,7 @@ impl RelFil@{ rel_name|pascal }@ for &ForInsert {
         let pk: Primary = (&self._data).into();
         repo::Filter_::new_and()
         @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@
+            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@
     }
     fn in_filter(list: &[Self]) -> repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@::Filter_ {
         use repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@ as repo;
@@ -448,7 +448,7 @@ impl RelFil@{ rel_name|pascal }@ for &ForInsert {
             let pk: Primary = (&row._data).into();
             filter = filter.or(repo::Filter_::new_and()
             @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@);
+                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@);
         }
         filter
         @%- endif %@
@@ -461,7 +461,7 @@ impl RelFil@{ rel_name|pascal }@ for CacheWrapper {
         let pk: Primary = self.into();
         repo::Filter_::new_and()
         @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@
+            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@
     }
     fn in_filter(list: &[Self]) -> repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@::Filter_ {
         use repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@ as repo;
@@ -478,7 +478,7 @@ impl RelFil@{ rel_name|pascal }@ for CacheWrapper {
             let pk: Primary = row.into();
             filter = filter.or(repo::Filter_::new_and()
             @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@);
+                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@);
         }
         filter
         @%- endif %@
@@ -490,7 +490,7 @@ impl RelFil@{ rel_name|pascal }@ for _@{ pascal_name }@Cache {
         let pk: Primary = self.into();
         repo::Filter_::new_and()
         @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@
+            .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@
     }
     fn in_filter(list: &[Self]) -> repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@::Filter_ {
         use repo_@{ rel.get_group_name()|snake }@_@{ rel.get_mod_name() }@ as repo;
@@ -507,7 +507,7 @@ impl RelFil@{ rel_name|pascal }@ for _@{ pascal_name }@Cache {
             let pk: Primary = row.into();
             filter = filter.or(repo::Filter_::new_and()
             @{- rel.get_foreign_cols(def)|fmt_join_foreign("
-                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}.inner().into())))", "") }@);
+                .and(repo::Filter_::Eq(repo::ColOne_::{ident}(pk.{index}{convert_db_key_inner_type})))", "") }@);
         }
         filter
         @%- endif %@
