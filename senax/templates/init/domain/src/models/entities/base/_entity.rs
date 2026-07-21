@@ -1961,6 +1961,7 @@ impl _@{ pascal_name }@Repository for Emu@{ pascal_name }@Repository {
 #[allow(unused_imports)]
 fn _filter@{ filter_map.suffix }@(v: &impl super::super::super::@{ filter_map.model_group()|snake|to_var_name }@::@{ filter_map.model_name()|snake|to_var_name }@::@{ filter_map.model_name()|pascal }@, filter: &@{ pascal_name }@Query@{ selector|pascal }@@{ filter_map.pascal_name }@Filter) -> bool {
     use super::super::super::@{ filter_map.model_group()|snake|to_var_name }@::@{ filter_map.model_name()|snake|to_var_name }@::*;
+    use crate::PartialOrdering_;
     @%- for (filter, filter_def) in filter_map.filters %@
     @{- filter_def.emu_str(filter, filter_map.model) }@
     @%- endfor %@
@@ -2014,8 +2015,10 @@ impl _@{ pascal_name }@Query for Emu@{ pascal_name }@Repository {
         }
         #[allow(unused_variables)]
         #[allow(unreachable_code)]
+        #[allow(unused_imports)]
         fn _cursor(v: &@{ pascal_name }@Entity, cursor: &@{ pascal_name }@Query@{ selector|pascal }@Cursor) -> bool {
             @%- if !selector_def.orders.is_empty() %@
+            use crate::PartialOrdering_;
             match cursor {
                 @%- for (cursor, cursor_def) in selector_def.orders %@
                 @{ pascal_name }@Query@{ selector|pascal }@Cursor::@{ cursor|pascal }@(c) => {

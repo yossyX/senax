@@ -3372,6 +3372,13 @@ impl FieldDef {
                 return format!("row.try_get::<Option<String>, _>({index})?.map(|v| v.into())",);
             }
         }
+        if self.data_type == DataType::Timestamp || self.data_type == DataType::DateTime {
+            if self.not_null {
+                return format!("row.try_get::<Option<_>, _>({index})?.unwrap_or_default()",);
+            } else {
+                return format!("row.try_get({index})?",);
+            }
+        }
         if self.data_type == DataType::Json || self.data_type == DataType::Geometry {
             if self.not_null {
                 return format!("row.try_get_unchecked::<String, _>({index})?.try_into().map_err(|e| sqlx::Error::ColumnDecode {{

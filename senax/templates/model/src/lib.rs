@@ -258,7 +258,7 @@ pub(crate) fn db_options(options: connection::DbConnectOptions) -> connection::D
         .set_names(false)
         .pipes_as_concat(false)
         .no_engine_substitution(false)
-        .statement_cache_capacity(5)
+        .statement_cache_capacity(0)
         .timezone(None)
 }
 
