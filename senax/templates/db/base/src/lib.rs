@@ -230,7 +230,7 @@ pub(crate) fn db_options(options: connection::DbConnectOptions) -> connection::D
         .pipes_as_concat(false)
         .no_engine_substitution(false)
         .timezone(None)", "") }@
-        .statement_cache_capacity(5)
+        .statement_cache_capacity(0)  // Aurora ZDR Issue
 }
 
 pub(crate) fn db_options_for_write() -> sqlx::pool::PoolOptions<connection::DbType> {

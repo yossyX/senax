@@ -3747,6 +3747,13 @@ impl FieldDef {
                 return format!("row.try_get::<Option<String>, _>({index})?.map(|v| v.into())",);
             }
         }
+        if is_mysql_mode() && (self.data_type == DataType::TimestampWithTimeZone || self.data_type == DataType::UtcDateTime) {
+            if self.not_null {
+                return format!("row.try_get::<Option<_>, _>({index})?.unwrap_or_default()",);
+            } else {
+                return format!("row.try_get({index})?",);
+            }
+        }
         if self.data_type == DataType::Json
             || self.data_type == DataType::Jsonb
             || self.data_type == DataType::Geometry
