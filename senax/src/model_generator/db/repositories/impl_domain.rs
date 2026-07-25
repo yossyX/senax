@@ -149,31 +149,32 @@ pub fn write_group_rs(
         &file_path
     );
 
+    // 実体はモデル単位のエンティティクレートにあるため、ここでは再エクスポートのみ行う
     #[derive(Template)]
     #[template(
         source = r###"
 // Do not modify below this line. (ModStart)
-@%- if SEPARATED_BASE_FILES %@
 pub mod _base {
 @%- for mod_name in mod_names %@
-    pub mod _@{ mod_name }@;
+    pub use _entity_@{ db|snake }@_@{ group_name|snake }@__@{ mod_name }@::impl_domain::@{ group_name|snake|ident }@::_base::_@{ mod_name }@;
 @%- endfor %@
 }
-@%- else %@
-pub mod _base;
-@%- endif %@
 @%- for mod_name in mod_names %@
-pub mod @{ mod_name|ident }@;
+pub use _entity_@{ db|snake }@_@{ group_name|snake }@__@{ mod_name }@::impl_domain::@{ group_name|snake|ident }@::@{ mod_name|ident }@;
 @%- endfor %@
 // Do not modify above this line. (ModEnd)"###,
         ext = "txt",
         escape = "none"
     )]
     struct ModTemplate<'a> {
+        db: &'a str,
+        group_name: &'a str,
         mod_names: &'a BTreeSet<String>,
     }
 
     let tpl = ModTemplate {
+        db,
+        group_name,
         mod_names: &mod_names,
     }
     .render()?;

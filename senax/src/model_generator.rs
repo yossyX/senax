@@ -45,6 +45,8 @@ pub fn generate(
     let base_filters_dir = model_dir.join("base_filters");
     let base_repositories_dir = model_dir.join("base_repositories");
     let db_repositories_dir = model_dir.join("repositories");
+    // モデル 1 件ごとのエンティティクレート (ビルド並列化のため repositories から分離)
+    let db_entities_dir = model_dir.join("entities");
     let domain_src_dir = Path::new(DOMAIN_PATH).join("src");
     let base_domain_src_dir = Path::new(DOMAIN_PATH).join(BASE_DOMAIN_PATH).join("src");
     let domain_base_relations_dir = Path::new(DOMAIN_PATH)
@@ -365,6 +367,14 @@ pub fn generate(
     }
     if clean && db_repositories_dir.exists() {
         for entry in glob::glob(&format!("{}/**/*.*", db_repositories_dir.display()))? {
+            match entry {
+                Ok(path) => remove_files.insert(path.as_os_str().to_owned()),
+                Err(_) => false,
+            };
+        }
+    }
+    if clean && db_entities_dir.exists() {
+        for entry in glob::glob(&format!("{}/**/*.*", db_entities_dir.display()))? {
             match entry {
                 Ok(path) => remove_files.insert(path.as_os_str().to_owned()),
                 Err(_) => false,
@@ -693,6 +703,7 @@ pub fn generate(
         groups.insert(group_name.clone(), group.clone());
         db::repositories::write_group_files(
             &db_repositories_dir,
+            &db_entities_dir,
             db,
             &config,
             group_name,

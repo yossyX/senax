@@ -257,9 +257,124 @@ pub fn write_base_group_files(
     Ok(())
 }
 
+/// モデル 1 件分のエンティティクレート名 (例: common__common_m00)
+pub fn entity_crate_name(group_name: &str, mod_name: &str) -> String {
+    format!("{}__{}", group_name.to_snake(), mod_name)
+}
+
+/// エンティティクレートの雛形 (Cargo.toml / lib.rs / モジュールツリー) を生成する。
+///
+/// 生成コードは repositories/<group>/<model>.rs と impl_domain/<group>/... の
+/// パスをそのまま参照するため、親クレートと同じモジュール階層を再現する。
+#[allow(clippy::too_many_arguments)]
+fn write_entity_crate_skeleton(
+    entity_dir: &Path,
+    db: &str,
+    config: &ConfigDef,
+    group_name: &str,
+    mod_name: &str,
+    act_as_session: bool,
+    unified_name: &str,
+    unified_filter_name: &str,
+    force: bool,
+    remove_files: &mut HashSet<OsString>,
+) -> Result<()> {
+    let file_path = entity_dir.join("Cargo.toml");
+    remove_files.remove(file_path.as_os_str());
+    let mut content = if force || !file_path.exists() {
+        #[derive(Template)]
+        #[template(path = "db/entities/_Cargo.toml", escape = "none")]
+        struct Template<'a> {
+            db: &'a str,
+            unified_name: &'a str,
+            act_as_session: bool,
+        }
+        Template {
+            db,
+            unified_name: &entity_crate_name(group_name, mod_name),
+            act_as_session,
+        }
+        .render()?
+    } else {
+        fs::read_to_string(&file_path)?.replace("\r\n", "\n")
+    };
+    let reg = Regex::new(r"(?m)^_base_repo_\w+\s*=.+\n")?;
+    content = reg.replace_all(&content, "").into_owned();
+    let reg = Regex::new(r"(?m)^_base_filter_\w+\s*=.+\n")?;
+    content = reg.replace_all(&content, "").into_owned();
+    // 依存はこのモデルが属する unified group の 2 クレートだけに絞る。
+    // 全 base_repositories に依存させると、最も重いクレートのコンパイルが終わるまで
+    // エンティティクレートが 1 つも開始できず、パイプラインが働かなくなる。
+    content = content.replace(
+        "[dependencies]",
+        &format!(
+            "[dependencies]\n_base_filter_{}_{} = {{ path = \"../../base_filters/{}\" }}",
+            db.to_snake(),
+            unified_filter_name,
+            unified_filter_name
+        ),
+    );
+    content = content.replace(
+        "[dependencies]",
+        &format!(
+            "[dependencies]\n_base_repo_{}_{} = {{ path = \"../../base_repositories/{}\" }}",
+            db.to_snake(),
+            unified_name,
+            unified_name
+        ),
+    );
+    fs_write(file_path, &*content)?;
+
+    let src_dir = entity_dir.join("src");
+    let file_path = src_dir.join("lib.rs");
+    remove_files.remove(file_path.as_os_str());
+    if force || !file_path.exists() {
+        #[derive(Template)]
+        #[template(path = "db/entities/src/lib.rs", escape = "none")]
+        struct LibTemplate<'a> {
+            config: &'a ConfigDef,
+        }
+        fs_write(file_path, LibTemplate { config }.render()?)?;
+    }
+
+    let group_mod = format!("{}\npub mod {};\n", OVERWRITTEN_MSG, group_name.to_snake());
+    let model_mod = format!("{}\npub mod {};\n", OVERWRITTEN_MSG, mod_name);
+    // separated-base-files では _base 配下がモデルごとのファイルになる
+    let impl_group_mod = if SEPARATED_BASE_FILES {
+        format!(
+            "{}\npub mod _base {{\n    pub mod _{};\n}}\npub mod {};\n",
+            OVERWRITTEN_MSG, mod_name, mod_name
+        )
+    } else {
+        format!("{}\npub mod _base;\npub mod {};\n", OVERWRITTEN_MSG, mod_name)
+    };
+
+    for (path, body) in [
+        (src_dir.join("repositories.rs"), &group_mod),
+        (
+            src_dir
+                .join("repositories")
+                .join(format!("{}.rs", group_name.to_snake())),
+            &model_mod,
+        ),
+        (src_dir.join("impl_domain.rs"), &group_mod),
+        (
+            src_dir
+                .join("impl_domain")
+                .join(format!("{}.rs", group_name.to_snake())),
+            &impl_group_mod,
+        ),
+    ] {
+        remove_files.remove(path.as_os_str());
+        fs_write(path, body.as_str())?;
+    }
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn write_group_files(
     db_repositories_dir: &Path,
+    db_entities_dir: &Path,
     db: &str,
     config: &ConfigDef,
     group: &str,
@@ -318,6 +433,26 @@ pub fn write_group_files(
                 db, group, group
             ),
         );
+    }
+    // モデルごとのエンティティクレートへの依存
+    let reg = Regex::new(r"(?m)^_entity_\w+\s*=.+\n")?;
+    content = reg.replace_all(&content, "").into_owned();
+    for (group_name, defs) in groups.iter().rev() {
+        for (_, def) in defs.iter().rev() {
+            if def.abstract_mode || exclude_from_domain {
+                continue;
+            }
+            let name = entity_crate_name(group_name, &def.mod_name());
+            content = content.replace(
+                "[dependencies]",
+                &format!(
+                    "[dependencies]\n_entity_{}_{} = {{ path = \"../../entities/{}\" }}",
+                    db.to_snake(),
+                    name,
+                    name
+                ),
+            );
+        }
     }
     fs_write(file_path, &*content)?;
 
@@ -384,6 +519,7 @@ pub fn write_group_files(
             pub group_name: &'a str,
             pub mod_names: &'a BTreeSet<String>,
             pub unified_names: &'a BTreeSet<(String, String)>,
+            pub config: &'a ConfigDef,
         }
 
         let tpl = GroupTemplate {
@@ -391,6 +527,7 @@ pub fn write_group_files(
             group_name,
             mod_names: &mod_names,
             unified_names: &unified_names,
+            config,
         };
         fs_write(file_path, tpl.render()?)?;
 
@@ -405,9 +542,6 @@ pub fn write_group_files(
             )?;
         }
 
-        let mut impl_output = String::new();
-        impl_output.push_str(OVERWRITTEN_MSG);
-
         let model_group_dir = model_models_dir.join(group_name.to_snake());
         for (model_name, def) in defs {
             let mod_name = def.mod_name();
@@ -417,7 +551,37 @@ pub fn write_group_files(
                     .contains_key(&(group_name.into(), model_name.into()))
             });
             let unified_name = unified.unwrap().unified_name();
+            let unified_filter_group = &UnifiedGroup::unified_name_from_rel(
+                unified_groups,
+                &[group_name.to_string(), model_name.to_string()],
+            );
             if !def.abstract_mode {
+                // 生成コードの大半 (impl_domain) はモデル単位のクレートへ切り出す。
+                // 1 クレートが巨大化して rustc のフロントエンドが直列化するのを避ける。
+                let entity_dir =
+                    db_entities_dir.join(entity_crate_name(group_name, mod_name));
+                let entity_src_dir = entity_dir.join("src");
+                if !exclude_from_domain {
+                    write_entity_crate_skeleton(
+                        &entity_dir,
+                        db,
+                        config,
+                        group_name,
+                        mod_name,
+                        act_as_session,
+                        &unified_name,
+                        unified_filter_group,
+                        force,
+                        remove_files,
+                    )?;
+                }
+                let model_group_dir = if exclude_from_domain {
+                    model_group_dir.clone()
+                } else {
+                    entity_src_dir
+                        .join("repositories")
+                        .join(group_name.to_snake())
+                };
                 let file_path = model_group_dir.join(format!("{}.rs", mod_name));
                 remove_files.remove(file_path.as_os_str());
                 if force || !file_path.exists() {
@@ -474,13 +638,10 @@ pub fn write_group_files(
                     }
                 }
 
-                let unified_filter_group = &UnifiedGroup::unified_name_from_rel(
-                    unified_groups,
-                    &[group_name.to_string(), model_name.to_string()],
-                );
                 if !exclude_from_domain {
-                    impl_output.push_str(&impl_domain::write_entity(
-                        &impl_domain_dir,
+                    let entity_impl_dir = entity_src_dir.join("impl_domain");
+                    let output = impl_domain::write_entity(
+                        &entity_impl_dir,
                         db,
                         config,
                         group_name,
@@ -490,15 +651,16 @@ pub fn write_group_files(
                         def,
                         unified_filter_group,
                         remove_files,
-                    )?);
+                    )?;
+                    if !SEPARATED_BASE_FILES {
+                        let file_path = entity_impl_dir
+                            .join(group_name.to_snake())
+                            .join("_base.rs");
+                        remove_files.remove(file_path.as_os_str());
+                        fs_write(file_path, format!("{}{}", OVERWRITTEN_MSG, output))?;
+                    }
                 }
             }
-        }
-        if !SEPARATED_BASE_FILES {
-            let group_dir = impl_domain_dir.join(group_name.to_snake());
-            let file_path = group_dir.join("_base.rs");
-            remove_files.remove(file_path.as_os_str());
-            fs_write(file_path, impl_output)?;
         }
     }
     Ok(())

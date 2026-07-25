@@ -2,9 +2,6 @@
 resolver = "2"
 members = ["1_domain", "2_db"]
 
-[profile.dev]
-codegen-units = 1
-
 [profile.release]
 strip = true
 lto = "thin"

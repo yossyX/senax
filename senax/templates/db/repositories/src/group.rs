@@ -5,7 +5,13 @@ pub mod _base {
     pub use _base_repo_@{ db|snake }@_@{ u }@::repositories::@{ group_name|snake|ident }@::_base::_@{ m }@;
 @%- endfor %@
 }
-@% for name in mod_names %@
+@% if config.exclude_from_domain %@
+@%- for name in mod_names %@
 pub mod @{ name|ident }@;
 @%- endfor %@
+@%- else %@
+@%- for name in mod_names %@
+pub use _entity_@{ db|snake }@_@{ group_name|snake }@__@{ name }@::repositories::@{ group_name|snake|ident }@::@{ name|ident }@;
+@%- endfor %@
+@%- endif %@
 @{-"\n"}@
