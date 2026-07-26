@@ -30,9 +30,10 @@ pub fn gen_schema_md(schema: Value) -> Result<String, anyhow::Error> {
 {%- for prop_name, prop in value.properties %}
 |**{{prop_name}}**|
 {%- if prop["$ref"] %}[{{prop["$ref"] | split(pat="/") | last}}](#{{prop["$ref"]}})
-{%- elif prop.items %}Array<[{{prop.items["$ref"] | split(pat="/") | last}}](#{{prop.items["$ref"]}})>
+{%- elif prop.items["$ref"] %}Array<[{{prop.items["$ref"] | split(pat="/") | last}}](#{{prop.items["$ref"]}})>
+{%- elif prop.items %}Array<{{prop.items.type | default(value="object")}}>
 {%- elif prop.allOf %}[{{prop.allOf.0["$ref"] | split(pat="/") | last}}](#{{prop.allOf.0["$ref"]}})
-{%- elif prop.anyOf %}{% for anyOf in prop.anyOf %}[{{anyOf["$ref"] | split(pat="/") | last}}](#{{anyOf["$ref"]}}){% endfor %}
+{%- elif prop.anyOf %}{% for anyOf in prop.anyOf %}{% if anyOf["$ref"] %}[{{anyOf["$ref"] | split(pat="/") | last}}](#{{anyOf["$ref"]}}){% elif anyOf.type %}{{anyOf.type}} {% endif %}{% endfor %}
 {%- elif prop.additionalProperties["$ref"] %}Map<property, [{{prop.additionalProperties["$ref"] | split(pat="/") | last}}](#{{prop.additionalProperties["$ref"]}})>
 {%- elif prop.additionalProperties.allOf.0["$ref"] %}Map<property, [{{prop.additionalProperties.allOf.0["$ref"] | split(pat="/") | last}}](#{{prop.additionalProperties.allOf.0["$ref"]}})>
 {%- else %}{{ prop.type }}{% endif %}|{{prop.description | default(value="")}}|{% if value.required and prop_name in value.required %}Yes{% endif %}|

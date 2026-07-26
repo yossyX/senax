@@ -260,7 +260,13 @@ pub fn make_table_def(
         if sql_comment.is_none() && config.use_label_as_sql_comment {
             sql_comment.clone_from(&col.label);
         }
-        let default = col.default.clone();
+        let mut default = col.default.clone();
+        // enum のデフォルト値がバリアント名で指定されている場合は DDL 用に数値へ解決する
+        if let Some(value) = &default
+            && let Some((_, effective)) = col.resolve_enum_default(value)
+        {
+            default = Some(serde_yaml::Value::Number(effective.into()));
+        }
         table.columns.insert(
             col.get_col_name(col_name).to_string(),
             Column {
@@ -422,7 +428,13 @@ pub fn make_table_def(
                 desc: false,
             })
             .collect();
-        let index_name = format!("IDX_FK_{}", &name);
+        let index_name = if is_mysql_mode() {
+            format!("IDX_FK_{}", &name)
+        } else {
+            // PostgreSQL のインデックス名はスキーマ内で一意のため、
+            // 通常インデックスと同様にテーブル名を含める
+            format!("IDX_FK_{}_{}", &table_name, &name)
+        };
         let mut cols = local_cols.clone();
         if config.add_soft_delete_column_to_relation_index
             && let Some(col) = def.soft_delete_col()
@@ -481,7 +493,13 @@ pub fn make_table_def(
                 }
             })
             .collect();
-        let index_name = format!("IDX_FK_{}", &name);
+        let index_name = if is_mysql_mode() {
+            format!("IDX_FK_{}", &name)
+        } else {
+            // PostgreSQL のインデックス名はスキーマ内で一意のため、
+            // 通常インデックスと同様にテーブル名を含める
+            format!("IDX_FK_{}_{}", &table_name, &name)
+        };
         let mut cols = local_cols.clone();
         if config.add_soft_delete_column_to_relation_index
             && let Some(col) = def.soft_delete_col()

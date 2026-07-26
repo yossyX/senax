@@ -125,7 +125,7 @@ pub async fn seed(use_test: bool, file_path: Option<PathBuf>) -> Result<()> {
                 CREATE TABLE IF NOT EXISTS _seeds (
                     version BIGINT PRIMARY KEY,
                     description TEXT NOT NULL,
-                    installed_on DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    installed_on @{ config.db_type_switch("DATETIME", "TIMESTAMPTZ") }@ NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
             "#,
             writer.as_mut(),

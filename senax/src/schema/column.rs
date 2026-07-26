@@ -1070,6 +1070,21 @@ impl FieldDef {
         self.auto.is_some()
     }
 
+    /// enum_values を持つフィールドのデフォルト値をバリアント名と実効値のペアに解決する。
+    /// バリアント名でも数値でも指定可能。該当がない場合は None。
+    pub fn resolve_enum_default(&self, value: &serde_yaml::Value) -> Option<(String, i64)> {
+        let values = self.enum_values.as_ref()?;
+        let s = yaml_value_to_str(value).ok()?;
+        let mut effective: i64 = -1;
+        for row in values {
+            effective = row.value.unwrap_or(effective + 1);
+            if row.name == s || effective.to_string() == s {
+                return Some((row.name.clone(), effective));
+            }
+        }
+        None
+    }
+
     pub fn get_default(&self) -> String {
         if let Some(value) = &self.default {
             let result = match self.data_type {
@@ -1082,11 +1097,11 @@ impl FieldDef {
                 DataType::TinyInt | DataType::SmallInt | DataType::Int | DataType::BigInt
                     if self.enum_values.is_some() =>
                 {
-                    format!(
-                        "{}::{}.inner()",
-                        self.enum_class.as_ref().unwrap(),
-                        yaml_value_to_str(value).unwrap()
-                    )
+                    let name = self
+                        .resolve_enum_default(value)
+                        .map(|(name, _)| name)
+                        .unwrap_or_else(|| yaml_value_to_str(value).unwrap());
+                    format!("{}::{}", self.enum_class.as_ref().unwrap(), name)
                 }
                 DataType::TinyInt | DataType::SmallInt | DataType::Int | DataType::BigInt => {
                     yaml_value_to_str(value).unwrap()
@@ -1097,7 +1112,12 @@ impl FieldDef {
                 DataType::Double => {
                     format!("{}f64", yaml_value_to_str(value).unwrap())
                 }
-                DataType::Decimal => yaml_value_to_str(value).unwrap(),
+                DataType::Decimal => {
+                    format!(
+                        "rust_decimal::Decimal::from_str_exact({:?}).unwrap()",
+                        yaml_value_to_str(value).unwrap()
+                    )
+                }
                 DataType::Boolean => {
                     let v = yaml_value_to_str(value).unwrap();
                     if v.eq_ignore_ascii_case("true") || v.eq("1") {
@@ -1141,11 +1161,11 @@ impl FieldDef {
                 DataType::TinyInt | DataType::SmallInt | DataType::Int | DataType::BigInt
                     if self.enum_values.is_some() =>
                 {
-                    format!(
-                        "{}::{}",
-                        self.enum_class.as_ref().unwrap(),
-                        yaml_value_to_str(value).unwrap()
-                    )
+                    let name = self
+                        .resolve_enum_default(value)
+                        .map(|(name, _)| name)
+                        .unwrap_or_else(|| yaml_value_to_str(value).unwrap());
+                    format!("{}::{}", self.enum_class.as_ref().unwrap(), name)
                 }
                 DataType::TinyInt | DataType::SmallInt | DataType::Int | DataType::BigInt => {
                     yaml_value_to_str(value).unwrap()
@@ -1156,7 +1176,12 @@ impl FieldDef {
                 DataType::Double => {
                     format!("{}f64", yaml_value_to_str(value).unwrap())
                 }
-                DataType::Decimal => yaml_value_to_str(value).unwrap(),
+                DataType::Decimal => {
+                    format!(
+                        "rust_decimal::Decimal::from_str_exact({:?}).unwrap()",
+                        yaml_value_to_str(value).unwrap()
+                    )
+                }
                 DataType::Boolean => {
                     let v = yaml_value_to_str(value).unwrap();
                     format!("{}", v.eq_ignore_ascii_case("true") || v.eq("1"))

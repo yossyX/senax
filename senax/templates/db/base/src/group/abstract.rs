@@ -1,7 +1,7 @@
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use serde_repr::{Deserialize_repr, Serialize_repr};
+use serde_repr::Serialize_repr;
 use senax_encoder::{Decode, Encode, Pack, Unpack};
 use std::hash::Hash;
 use std::vec::Vec;
@@ -18,7 +18,7 @@ use crate::models::@{ mod_name[0]|ident }@::@{ mod_name[1]|ident }@ as rel_@{ mo
 @% endfor %@
 @% for (name, column_def) in def.num_enums(false) -%@
 @% let values = column_def.enum_values.as_ref().unwrap() -%@
-#[derive(Decode, Encode, Pack, Unpack, Serialize_repr, Deserialize_repr, sqlx::Type, Hash, PartialEq, Eq, Clone, Copy, Debug, Default, strum::Display, EnumMessage, EnumString, FromRepr, IntoStaticStr)]
+#[derive(Decode, Encode, Pack, Unpack, Serialize_repr, sqlx::Type, Hash, PartialEq, Eq, Clone, Copy, Debug, Default, strum::Display, EnumMessage, EnumString, FromRepr, IntoStaticStr)]
 #[cfg_attr(all(debug_assertions, not(feature = "production_mode")), senax(disable_pack, disable_encode))]
 #[cfg_attr(feature = "seed_schema", derive(::schemars::JsonSchema))]
 #[repr(@{ column_def.get_inner_type(true, true) }@)]
@@ -27,6 +27,50 @@ use crate::models::@{ mod_name[0]|ident }@::@{ mod_name[1]|ident }@ as rel_@{ mo
 pub enum _@{ name|pascal }@ {
 @% for row in values -%@@{ row.label|label4 }@@{ row.comment|comment4 }@@{ row.label|strum_message4 }@@{ row.comment|strum_detailed4 }@    @% if loop.first %@#[default]@% endif %@@{ row.name|ident }@@{ row.value_str() }@,
 @% endfor -%@
+}
+impl<'de> serde::Deserialize<'de> for _@{ name|pascal }@ {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        struct EnumVisitor;
+        impl serde::de::Visitor<'_> for EnumVisitor {
+            type Value = _@{ name|pascal }@;
+            #[inline]
+            fn expecting(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+                f.write_str("an integer or a variant name")
+            }
+            #[inline]
+            fn visit_i64<E>(self, v: i64) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                _@{ name|pascal }@::from_repr(v as @{ column_def.get_inner_type(true, true) }@)
+                    .filter(|r| r.inner() as i64 == v)
+                    .ok_or_else(|| E::invalid_value(serde::de::Unexpected::Signed(v), &self))
+            }
+            #[inline]
+            fn visit_u64<E>(self, v: u64) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                _@{ name|pascal }@::from_repr(v as @{ column_def.get_inner_type(true, true) }@)
+                    .filter(|r| r.inner() as u64 == v)
+                    .ok_or_else(|| E::invalid_value(serde::de::Unexpected::Unsigned(v), &self))
+            }
+            #[inline]
+            fn visit_str<E>(self, v: &str) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                use ::std::str::FromStr as _;
+                _@{ name|pascal }@::from_str(v)
+                    .map_err(|_| E::invalid_value(serde::de::Unexpected::Str(v), &self))
+            }
+        }
+        // Accept both the variant name (as in seed-schema.json) and the numeric value.
+        deserializer.deserialize_any(EnumVisitor)
+    }
 }
 #[allow(non_snake_case)]
 impl _@{ name|pascal }@ {

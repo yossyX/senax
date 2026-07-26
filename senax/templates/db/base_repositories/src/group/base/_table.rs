@@ -2917,7 +2917,7 @@ pub mod _repo_ {
         let time = MSec::now();
         let mut list: Vec<CacheWrapper> = result?.into_iter().map(|data| CacheWrapper::from_inner(data, shard_id, time)).collect();
         @{- def.relations_in_cache(Joinable::Join)|fmt_rel_join("\n        CacheWrapper::fetch_{raw_rel_name}_for_vec(&mut list, &mut conn).await?;", "") }@
-        let list: Vec<_@{ pascal_name }@Cache> = list.into_iter().map(|v| Arc::new(v).into()).collect();
+        let list: Vec<_@{ pascal_name }@Cache> = list.into_iter().map(|v| (Arc::new(v), BTreeMap::default()).into()).collect();
         let arc = Arc::new(list);
         let sync = CACHE_RESET_SYNC_ALL_ROWS.get().unwrap()[shard_id as usize].lock().await;
         if *sync <= conn.cache_sync() {
@@ -2967,7 +2967,7 @@ pub mod _repo_ {
         #[allow(clippy::needless_collect)]
         let mut list: Vec<CacheWrapper> = result?.into_iter().map(|data| CacheWrapper::from_inner(data, shard_id, time)).collect();
         @{- def.relations_in_cache(Joinable::Join)|fmt_rel_join("\n        CacheWrapper::fetch_{raw_rel_name}_for_vec(&mut list, &mut conn).await?;", "") }@
-        let list: Vec<_@{ pascal_name }@Cache> = list.into_iter().map(|v| Arc::new(v).into()).collect();
+        let list: Vec<_@{ pascal_name }@Cache> = list.into_iter().map(|v| (Arc::new(v), BTreeMap::default()).into()).collect();
         let arc = Arc::new(list);
         let sync = CACHE_RESET_SYNC_ALL_ROWS.get().unwrap()[shard_id as usize].lock().await;
         if *sync <= conn.cache_sync() {

@@ -343,6 +343,13 @@ pub fn parse(db: &str, outer_crate: bool, config_only: bool) -> Result<(), anyho
                 {
                     column_def.data_type = DataType::UtcDateTime;
                 }
+                if !is_mysql_mode() && column_def.data_type == DataType::TinyInt {
+                    bail!(
+                        "tinyint is not supported for PostgreSQL because sqlx binds i8 as \"char\". Use smallint instead.: {}.{}",
+                        def.name,
+                        col_name
+                    );
+                }
                 if column_def.enum_values.is_some() {
                     column_def.enum_class = Some(EnumClass {
                         outer_crate,
