@@ -895,6 +895,7 @@ fn write_model_file(
             def,
             gql_fields: gql_fields.join(","),
             api_def: &api_def,
+            camel_case: api_db_config.camel_case(),
         };
         fs_write(file_path, tpl.render()?)?;
     }

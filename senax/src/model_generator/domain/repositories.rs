@@ -690,6 +690,10 @@ pub use super::_base::_@{ mod_name }@::@{ pascal_name }@Repository@{ selector|pa
 #[rustfmt::skip]
 pub use super::_base::_@{ mod_name }@::{@{ pascal_name }@Query@{ selector|pascal }@Builder, @{ pascal_name }@Query@{ selector|pascal }@Cursor, @{ pascal_name }@Query@{ selector|pascal }@Filter, @{ pascal_name }@Query@{ selector|pascal }@Order};
 @%- endfor %@
+@%- if def.has_free_order() %@
+#[rustfmt::skip]
+pub use super::_base::_@{ mod_name }@::{@{ pascal_name }@OrderBy, @{ pascal_name }@SortField};
+@%- endif %@
 
 #[cfg(any(feature = "mock", test))]
 #[rustfmt::skip]
@@ -791,7 +795,7 @@ pub use base_domain::models::@{ db|snake|ident }@::@{ group_name|snake|ident }@:
     #[async_trait]
     impl _@{ pascal_name }@QueryService for QueryService_ {
         @%- if def.enable_all_rows_cache() && !def.enable_filtered_rows_cache() %@
-        async fn all(&self) -> anyhow::Result<Box<dyn base_domain::models::EntityIterator<dyn @{ pascal_name }@Cache>>>;
+        async fn all(&self) -> anyhow::Result<Box<dyn base_domain::models::EntityIterator<dyn @{ pascal_name }@>>>;
         @%- endif %@
         @%- for (selector, selector_def) in def.selectors %@
         fn @{ selector|ident }@(&self) -> Box<dyn @{ pascal_name }@Query@{ selector|pascal }@Builder>;

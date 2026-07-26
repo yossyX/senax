@@ -4,6 +4,15 @@ use ::serde_json::Value;
 
 // Do not modify this line. (Mod)
 
+#[derive(Deserialize, Serialize, Copy, Clone, Debug, Default, PartialEq, Eq, schemars::JsonSchema, async_graphql::Enum)]
+#[derive(utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SortDirection {
+    #[default]
+    Asc,
+    Desc,
+}
+
 pub trait Check_<T: ?Sized> {
     fn check(&self, obj: &T) -> anyhow::Result<bool>;
 }

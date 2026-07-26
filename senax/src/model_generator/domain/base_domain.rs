@@ -174,6 +174,23 @@ pub mod @{ db|snake|ident }@;
         content = content.replace("// Do not modify this line. (Mod)", tpl.trim_start());
     }
 
+    // 旧バージョンで生成されたファイルに SortDirection を追加する
+    if !content.contains("pub enum SortDirection") {
+        content = content.replace(
+            "// Do not modify this line. (Mod)",
+            r#"// Do not modify this line. (Mod)
+
+#[derive(Deserialize, Serialize, Copy, Clone, Debug, Default, PartialEq, Eq, schemars::JsonSchema, async_graphql::Enum)]
+#[derive(utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SortDirection {
+    #[default]
+    Asc,
+    Desc,
+}"#,
+        );
+    }
+
     fs_write(&file_path, &*content)?;
     Ok(())
 }

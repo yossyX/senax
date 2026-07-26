@@ -1121,6 +1121,41 @@ impl ModelDef {
     pub fn all_fields(&self) -> Vec<(&String, &FieldDef)> {
         self.merged_fields.iter().collect()
     }
+    /// API の order_by で指定可能なフィールド
+    /// 秘匿フィールド、内部カラム、およびソートに適さない型を除外する
+    pub fn sortable_fields(&self) -> Vec<(&String, &FieldDef)> {
+        let soft_delete_col = self.soft_delete_col();
+        self.merged_fields
+            .iter()
+            .filter(|(k, v)| {
+                v.hidden != Some(true)
+                    && v.secret != Some(true)
+                    && !v.is_version
+                    && !ConfigDef::aggregation_type().eq(&**k)
+                    && soft_delete_col
+                        .as_ref()
+                        .map(|c| !c.eq(&**k))
+                        .unwrap_or(true)
+                    && !matches!(
+                        v.data_type,
+                        DataType::Binary
+                            | DataType::Varbinary
+                            | DataType::Blob
+                            | DataType::Json
+                            | DataType::Jsonb
+                            | DataType::Geometry
+                            | DataType::Point
+                            | DataType::GeoPoint
+                            | DataType::ArrayInt
+                            | DataType::ArrayString
+                    )
+            })
+            .collect()
+    }
+    /// order_by による任意ソートを生成するか
+    pub fn has_free_order(&self) -> bool {
+        !self.selectors.is_empty() && !self.sortable_fields().is_empty()
+    }
     pub fn all_fields_except_read_only_and_auto_inc(&self) -> Vec<(&String, &FieldDef)> {
         self.merged_fields
             .iter()

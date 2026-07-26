@@ -1070,6 +1070,24 @@ impl FieldDef {
         self.auto.is_some()
     }
 
+    /// Emu リポジトリの order_by 用比較式を生成する
+    pub fn emu_sort_cmp(&self, name: &str) -> String {
+        let f = crate::schema::_to_ident_name(name);
+        if self.enum_values.is_some() {
+            if self.not_null {
+                format!(
+                    "a.{f}().inner().partial_cmp(&b.{f}().inner()).unwrap_or(std::cmp::Ordering::Equal)"
+                )
+            } else {
+                format!(
+                    "a.{f}().map(|v| v.inner()).partial_cmp(&b.{f}().map(|v| v.inner())).unwrap_or(std::cmp::Ordering::Equal)"
+                )
+            }
+        } else {
+            format!("a.{f}().partial_cmp(&b.{f}()).unwrap_or(std::cmp::Ordering::Equal)")
+        }
+    }
+
     /// enum_values を持つフィールドのデフォルト値をバリアント名と実効値のペアに解決する。
     /// バリアント名でも数値でも指定可能。該当がない場合は None。
     pub fn resolve_enum_default(&self, value: &serde_yaml::Value) -> Option<(String, i64)> {

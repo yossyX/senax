@@ -371,6 +371,9 @@ impl _@{ pascal_name }@QueryService for @{ pascal_name }@RepositoryImpl {
             filter_flag: std::collections::BTreeMap<&'static str, Filter_>,
             cursor: Option<_@{ mod_name }@::@{ pascal_name }@Query@{ selector|pascal }@Cursor>,
             order: Option<_@{ mod_name }@::@{ pascal_name }@Query@{ selector|pascal }@Order>,
+            @%- if def.has_free_order() %@
+            order_by_fields: Vec<_@{ mod_name }@::@{ pascal_name }@OrderBy>,
+            @%- endif %@
             reverse: bool,
             limit: usize,
             offset: usize,
@@ -396,6 +399,23 @@ impl _@{ pascal_name }@QueryService for @{ pascal_name }@RepositoryImpl {
             @%- endif %@
             Ok(fltr)
         }
+        @%- if def.has_free_order() %@
+        fn _order_by_fields(list: &[_@{ mod_name }@::@{ pascal_name }@OrderBy]) -> Vec<_@{ mod_name }@::Order_> {
+            list.iter()
+                .map(|o| {
+                    let col = match o.field {
+                        @%- for (name, col) in def.sortable_fields() %@
+                        _@{ mod_name }@::@{ pascal_name }@SortField::@{ name|ident }@ => _@{ mod_name }@::Col_::@{ name|ident }@,
+                        @%- endfor %@
+                    };
+                    match o.direction {
+                        domain::models::SortDirection::Asc => _@{ mod_name }@::Order_::Asc(col),
+                        domain::models::SortDirection::Desc => _@{ mod_name }@::Order_::Desc(col),
+                    }
+                })
+                .collect()
+        }
+        @%- endif %@
         #[allow(unused_imports)]
         use @{ pascal_name }@Query@{ selector|pascal }@Builder as _Query@{ selector|pascal }@Builder;
         #[async_trait]
@@ -416,12 +436,20 @@ impl _@{ pascal_name }@QueryService for @{ pascal_name }@RepositoryImpl {
                 if let Some(filter) = self.extra_filter {
                     fltr = fltr.and(filter);
                 }
+                @%- if def.has_free_order() %@
+                anyhow::ensure!(self.order_by_fields.is_empty() || self.cursor.is_none(), "order_by cannot be used with a cursor.");
+                anyhow::ensure!(self.order_by_fields.is_empty() || !self.reverse, "order_by cannot be used with reverse.");
+                @%- endif %@
                 if let Some(cursor) = self.cursor {
                     fltr = _cursor(fltr, &cursor)?;
                 }
                 query = query.filter(fltr);
                 query = query.join(self.joiner);
                 query = query.with_filter_flag(self.filter_flag);
+                @%- if def.has_free_order() %@
+                if !self.order_by_fields.is_empty() {
+                    query = query.order_by(_order_by_fields(&self.order_by_fields));
+                } else {
                 match self.order.unwrap_or_default() {
                     @%- for (order, fields) in selector_def.orders %@
                     _@{ mod_name }@::@{ pascal_name }@Query@{ selector|pascal }@Order::@{ order|pascal }@ => {
@@ -434,6 +462,21 @@ impl _@{ pascal_name }@QueryService for @{ pascal_name }@RepositoryImpl {
                     @%- endfor %@
                     _@{ mod_name }@::@{ pascal_name }@Query@{ selector|pascal }@Order::_None => {}
                 }
+                }
+                @%- else %@
+                match self.order.unwrap_or_default() {
+                    @%- for (order, fields) in selector_def.orders %@
+                    _@{ mod_name }@::@{ pascal_name }@Query@{ selector|pascal }@Order::@{ order|pascal }@ => {
+                        if !self.reverse {
+                            query = query.@{ selector_def.db_order(order, false) }@;
+                        } else {
+                            query = query.@{ selector_def.db_order(order, true) }@;
+                        }
+                    }
+                    @%- endfor %@
+                    _@{ mod_name }@::@{ pascal_name }@Query@{ selector|pascal }@Order::_None => {}
+                }
+                @%- endif %@
                 query = query.when(self.limit > 0, |v| v.limit(self.limit));
                 query = query.when(self.offset > 0, |v| v.offset(self.offset));
                 @%- if def.is_soft_delete() %@
@@ -481,11 +524,19 @@ impl _@{ pascal_name }@QueryService for @{ pascal_name }@RepositoryImpl {
                 if let Some(filter) = self.extra_filter {
                     fltr = fltr.and(filter);
                 }
+                @%- if def.has_free_order() %@
+                anyhow::ensure!(self.order_by_fields.is_empty() || self.cursor.is_none(), "order_by cannot be used with a cursor.");
+                anyhow::ensure!(self.order_by_fields.is_empty() || !self.reverse, "order_by cannot be used with reverse.");
+                @%- endif %@
                 if let Some(cursor) = self.cursor {
                     fltr = _cursor(fltr, &cursor)?;
                 }
                 query = query.filter(fltr.clone());
                 let joiner = self.joiner;
+                @%- if def.has_free_order() %@
+                if !self.order_by_fields.is_empty() {
+                    query = query.order_by(_order_by_fields(&self.order_by_fields));
+                } else {
                 match self.order.unwrap_or_default() {
                     @%- for (order, fields) in selector_def.orders %@
                     _@{ mod_name }@::@{ pascal_name }@Query@{ selector|pascal }@Order::@{ order|pascal }@ => {
@@ -498,6 +549,21 @@ impl _@{ pascal_name }@QueryService for @{ pascal_name }@RepositoryImpl {
                     @%- endfor %@
                     _@{ mod_name }@::@{ pascal_name }@Query@{ selector|pascal }@Order::_None => {}
                 }
+                }
+                @%- else %@
+                match self.order.unwrap_or_default() {
+                    @%- for (order, fields) in selector_def.orders %@
+                    _@{ mod_name }@::@{ pascal_name }@Query@{ selector|pascal }@Order::@{ order|pascal }@ => {
+                        if !self.reverse {
+                            query = query.@{ selector_def.db_order(order, false) }@;
+                        } else {
+                            query = query.@{ selector_def.db_order(order, true) }@;
+                        }
+                    }
+                    @%- endfor %@
+                    _@{ mod_name }@::@{ pascal_name }@Query@{ selector|pascal }@Order::_None => {}
+                }
+                @%- endif %@
                 query = query.when(self.limit > 0, |v| v.limit(self.limit));
                 query = query.when(self.offset > 0, |v| v.offset(self.offset));
                 @%- if def.is_soft_delete() %@
@@ -613,6 +679,9 @@ impl _@{ pascal_name }@QueryService for @{ pascal_name }@RepositoryImpl {
             }
             fn cursor(mut self: Box<Self>, cursor: _@{ mod_name }@::@{ pascal_name }@Query@{ selector|pascal }@Cursor) -> Box<dyn _Query@{ selector|pascal }@Builder> { self.cursor = Some(cursor); self }
             fn order_by(mut self: Box<Self>, order: _@{ mod_name }@::@{ pascal_name }@Query@{ selector|pascal }@Order) -> Box<dyn _Query@{ selector|pascal }@Builder> { self.order = Some(order); self  }
+            @%- if def.has_free_order() %@
+            fn order_by_fields(mut self: Box<Self>, order: Vec<_@{ mod_name }@::@{ pascal_name }@OrderBy>) -> Box<dyn _Query@{ selector|pascal }@Builder> { self.order_by_fields = order; self  }
+            @%- endif %@
             fn reverse(mut self: Box<Self>, mode: bool) -> Box<dyn _Query@{ selector|pascal }@Builder> { self.reverse = mode; self  }
             fn limit(mut self: Box<Self>, limit: usize) -> Box<dyn _Query@{ selector|pascal }@Builder> { self.limit = limit; self  }
             fn offset(mut self: Box<Self>, offset: usize) -> Box<dyn _Query@{ selector|pascal }@Builder> { self.offset = offset; self  }
@@ -631,6 +700,9 @@ impl _@{ pascal_name }@QueryService for @{ pascal_name }@RepositoryImpl {
             filter_flag: Default::default(),
             cursor: None,
             order: None,
+            @%- if def.has_free_order() %@
+            order_by_fields: Vec::new(),
+            @%- endif %@
             reverse: false,
             limit: 0,
             offset: 0,

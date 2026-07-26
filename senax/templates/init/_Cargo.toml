@@ -41,7 +41,7 @@ sqlx = { version = "0.8.6", features = ["runtime-tokio", "tls-native-tls", "chro
 strum = { version = "0.27", features = ["derive"] }
 strum_macros = "0.27"
 thiserror = "2"
-tokio = { version = "1.41", features = ["rt-multi-thread"] }
+tokio = { version = "1.41", features = ["rt-multi-thread", "sync", "macros"] }
 tracing = { version = "0.1", features = ["release_max_level_info", "log-always"] }
 utoipa = { version = "5.2.0", features = ["chrono", "decimal", "uuid", "rc_schema"] }
 uuid = { version = "1.6.1", features = ["v6", "v7", "fast-rng", "serde"] }

@@ -158,4 +158,5 @@ pub struct ModelTsTemplate<'a> {
     pub def: &'a Arc<ModelDef>,
     pub gql_fields: String,
     pub api_def: &'a ApiModelDef,
+    pub camel_case: bool,
 }

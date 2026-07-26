@@ -111,6 +111,30 @@ pub trait @{ pascal_name }@Repository@{ selector|pascal }@Builder: Send + Sync {
     fn join(self: Box<Self>, joiner: Option<Box<Joiner_>>) -> Box<dyn _Repository@{ selector|pascal }@Builder>;
 }
 @%- endfor %@
+@%- if def.has_free_order() %@
+
+#[derive(serde::Deserialize, serde::Serialize, PartialEq, Eq, Debug, Clone, Copy, async_graphql::Enum)]
+#[graphql(name = "@{ config.layer_name(db, group_name) }@@{ pascal_name }@SortField")]
+#[derive(utoipa::ToSchema)]
+#[schema(as = @{ config.layer_name(db, group_name) }@@{ pascal_name }@SortField)]
+#[allow(non_camel_case_types)]
+#[allow(clippy::upper_case_acronyms)]
+pub enum @{ pascal_name }@SortField {
+@{ def.sortable_fields()|fmt_join("    {ident},", "\n") }@
+}
+
+#[derive(serde::Deserialize, serde::Serialize, PartialEq, Eq, Debug, Clone, Copy, async_graphql::InputObject)]
+#[serde(deny_unknown_fields)]
+#[graphql(name = "@{ config.layer_name(db, group_name) }@@{ pascal_name }@OrderBy")]
+#[derive(utoipa::ToSchema)]
+#[schema(as = @{ config.layer_name(db, group_name) }@@{ pascal_name }@OrderBy)]
+pub struct @{ pascal_name }@OrderBy {
+    pub field: @{ pascal_name }@SortField,
+    #[serde(default)]
+    #[graphql(default)]
+    pub direction: models::SortDirection,
+}
+@%- endif %@
 @%- for (selector, selector_def) in def.selectors %@
 
 #[allow(unused_imports)]
@@ -188,6 +212,10 @@ pub trait @{ pascal_name }@Query@{ selector|pascal }@Builder: Send + Sync {
     fn with_filter_flag_when(self: Box<Self>, condition: bool, name: &'static str, filter: Filter_) -> Box<dyn _Query@{ selector|pascal }@Builder>;
     fn cursor(self: Box<Self>, cursor: @{ pascal_name }@Query@{ selector|pascal }@Cursor) -> Box<dyn _Query@{ selector|pascal }@Builder>;
     fn order_by(self: Box<Self>, order: @{ pascal_name }@Query@{ selector|pascal }@Order) -> Box<dyn _Query@{ selector|pascal }@Builder>;
+    @%- if def.has_free_order() %@
+    /// 任意のカラムの組み合わせでソートする。カーソルとの併用は不可。
+    fn order_by_fields(self: Box<Self>, order: Vec<@{ pascal_name }@OrderBy>) -> Box<dyn _Query@{ selector|pascal }@Builder>;
+    @%- endif %@
     fn reverse(self: Box<Self>, mode: bool) -> Box<dyn _Query@{ selector|pascal }@Builder>;
     fn limit(self: Box<Self>, limit: usize) -> Box<dyn _Query@{ selector|pascal }@Builder>;
     fn offset(self: Box<Self>, offset: usize) -> Box<dyn _Query@{ selector|pascal }@Builder>;
@@ -544,6 +572,9 @@ impl _@{ pascal_name }@QueryService for Emu@{ pascal_name }@Repository {
             filter_flag: std::collections::BTreeMap<&'static str, Filter_>,
             cursor: Option<@{ pascal_name }@Query@{ selector|pascal }@Cursor>,
             order: Option<@{ pascal_name }@Query@{ selector|pascal }@Order>,
+            @%- if def.has_free_order() %@
+            order_by_fields: Vec<@{ pascal_name }@OrderBy>,
+            @%- endif %@
             reverse: bool,
             limit: usize,
             offset: usize,
@@ -591,12 +622,36 @@ impl _@{ pascal_name }@QueryService for Emu@{ pascal_name }@Repository {
                         @{ def.soft_delete_tpl2("true","self.with_trashed || v.deleted_at.is_none()","self.with_trashed || !v.deleted","self.with_trashed || v.deleted == 0")}@
                     })
                     .map(|v| Box::new(v) as Box<dyn @{ pascal_name }@>).collect();
+                @%- if def.has_free_order() %@
+                if !self.order_by_fields.is_empty() {
+                    anyhow::ensure!(self.cursor.is_none(), "order_by cannot be used with a cursor.");
+                    // 安定ソートを後方のキーから順に適用して複数キーソートを実現する
+                    for o in self.order_by_fields.iter().rev() {
+                        list.sort_by(|a, b| {
+                            let ord = match o.field {
+                                @%- for (name, col) in def.sortable_fields() %@
+                                @{ pascal_name }@SortField::@{ name|ident }@ => @{ col.emu_sort_cmp(name) }@,
+                                @%- endfor %@
+                            };
+                            if o.direction == models::SortDirection::Desc { ord.reverse() } else { ord }
+                        });
+                    }
+                } else {
                 match self.order.unwrap_or_default() {
                     @%- for (order, fields) in selector_def.orders %@
                     @{ pascal_name }@Query@{ selector|pascal }@Order::@{ order|pascal }@ => @{ selector_def.emu_order(order) }@,
                     @%- endfor %@
                     @{ pascal_name }@Query@{ selector|pascal }@Order::_None => {},
                 }
+                }
+                @%- else %@
+                match self.order.unwrap_or_default() {
+                    @%- for (order, fields) in selector_def.orders %@
+                    @{ pascal_name }@Query@{ selector|pascal }@Order::@{ order|pascal }@ => @{ selector_def.emu_order(order) }@,
+                    @%- endfor %@
+                    @{ pascal_name }@Query@{ selector|pascal }@Order::_None => {},
+                }
+                @%- endif %@
                 if self.reverse {
                     list.reverse();
                 }
@@ -652,6 +707,9 @@ impl _@{ pascal_name }@QueryService for Emu@{ pascal_name }@Repository {
             }
             fn cursor(mut self: Box<Self>, cursor: @{ pascal_name }@Query@{ selector|pascal }@Cursor) -> Box<dyn _Query@{ selector|pascal }@Builder> { self.cursor = Some(cursor); self }
             fn order_by(mut self: Box<Self>, order: @{ pascal_name }@Query@{ selector|pascal }@Order) -> Box<dyn _Query@{ selector|pascal }@Builder> { self.order = Some(order); self  }
+            @%- if def.has_free_order() %@
+            fn order_by_fields(mut self: Box<Self>, order: Vec<@{ pascal_name }@OrderBy>) -> Box<dyn _Query@{ selector|pascal }@Builder> { self.order_by_fields = order; self  }
+            @%- endif %@
             fn reverse(mut self: Box<Self>, mode: bool) -> Box<dyn _Query@{ selector|pascal }@Builder> { self.reverse = mode; self  }
             fn limit(mut self: Box<Self>, limit: usize) -> Box<dyn _Query@{ selector|pascal }@Builder> { self.limit = limit; self  }
             fn offset(mut self: Box<Self>, offset: usize) -> Box<dyn _Query@{ selector|pascal }@Builder> { self.offset = offset; self  }

@@ -103,6 +103,22 @@ async fn delete(
 @%- endif %@
 @%- endif %@
 
+@%- if def.has_free_order() %@
+/// API で参照できないフィールドでのソート指定を拒否する
+#[allow(unused_variables)]
+#[allow(clippy::needless_return)]
+fn _reject_unsortable_fields(order_by: &[_repository_::@{ pascal_name }@OrderBy]) -> async_graphql::Result<()> {
+    @%- for (name, col) in def.sortable_fields() %@
+    @%- if !crate::api_generator::schema::ApiFieldDef::check(name, false) %@
+    if order_by.iter().any(|v| v.field == _repository_::@{ pascal_name }@SortField::@{ name|ident }@) {
+        return Err(async_graphql::Error::new("@{ name }@ is not sortable."));
+    }
+    @%- endif %@
+    @%- endfor %@
+    Ok(())
+}
+@%- endif %@
+
 pub struct GqlQuery@{ graphql_name }@;
 #[async_graphql::Object]
 impl GqlQuery@{ graphql_name }@ {
@@ -211,6 +227,13 @@ impl GqlQuery@{ graphql_name }@ {
         filter: Option<_repository_::@{ pascal_name }@Query@{ selector|pascal }@Filter>,
         @%- endif %@
         order: Option<_repository_::@{ pascal_name }@Query@{ selector|pascal }@Order>,
+        @%- if def.has_free_order() %@
+        @%- if camel_case %@
+        order_by: Option<Vec<_repository_::@{ pascal_name }@OrderBy>>,
+        @%- else %@
+        #[graphql(name = "order_by")] order_by: Option<Vec<_repository_::@{ pascal_name }@OrderBy>>,
+        @%- endif %@
+        @%- endif %@
         offset: Option<usize>,
     ) -> async_graphql::Result<graphql_conn::Connection<String, ResObj>> {
         use graphql_conn::Edge;
@@ -221,6 +244,22 @@ impl GqlQuery@{ graphql_name }@ {
             filter
                 .validate()
                 .map_err(|e| GqlError::ValidationError(e).extend())?;
+        }
+        @%- endif %@
+        @%- if def.has_free_order() %@
+        let use_order_by = order_by.as_ref().is_some_and(|v| !v.is_empty());
+        if use_order_by {
+            if after.is_some() || before.is_some() || last.is_some() {
+                return Err(async_graphql::Error::new(
+                    "order_by cannot be used with cursor pagination (after/before/last); use first/offset instead.",
+                ));
+            }
+            if order.is_some() {
+                return Err(async_graphql::Error::new(
+                    "order and order_by cannot be specified together.",
+                ));
+            }
+            _reject_unsortable_fields(order_by.as_deref().unwrap_or_default())?;
         }
         @%- endif %@
 
@@ -240,6 +279,9 @@ impl GqlQuery@{ graphql_name }@ {
             filter: &Option<_repository_::@{ pascal_name }@Query@{ selector|pascal }@Filter>,
             @%- endif %@
             order: _repository_::@{ pascal_name }@Query@{ selector|pascal }@Order,
+            @%- if def.has_free_order() %@
+            order_by: &Option<Vec<_repository_::@{ pascal_name }@OrderBy>>,
+            @%- endif %@
             offset: Option<usize>,
         ) -> anyhow::Result<(Vec<Box<dyn _domain_::@{ pascal_name }@>>, bool, Option<usize>)> {
             use domain::models::Cursor;
@@ -267,7 +309,15 @@ impl GqlQuery@{ graphql_name }@ {
             let mut previous = false;
             @{- api_selector_def.limit_def() }@
             let mut limit = @{ api_selector_def.limit_str() }@;
+            @%- if def.has_free_order() %@
+            if let Some(order_by) = order_by.as_ref().filter(|v| !v.is_empty()) {
+                query = query.order_by_fields(order_by.clone());
+            } else {
+                query = query.order_by(order);
+            }
+            @%- else %@
             query = query.order_by(order);
+            @%- endif %@
             if first.is_some() || after.is_some() {
                 previous = after.is_some();
                 match order {
@@ -338,7 +388,7 @@ impl GqlQuery@{ graphql_name }@ {
                 let order = order.unwrap_or_default();
                 let (mut list, previous, limit) = crate::gql_selector!(
                     _fetch(
-                        gql_ctx, &repo, auth, &after, &before, first, last, &filter, order, offset,
+                        gql_ctx, &repo, auth, &after, &before, first, last, &filter, order,@% if def.has_free_order() %@ &order_by,@% endif %@ offset,
                     ),
                     repo,
                     gql_ctx
@@ -352,7 +402,12 @@ impl GqlQuery@{ graphql_name }@ {
                 }
                 let connection = tokio::task::spawn_blocking(move || {
                     connection.edges.extend(list.into_iter().map(|obj| {
+                        @%- if def.has_free_order() %@
+                        // 任意ソート (order_by) はカーソルに対応しない
+                        let cursor = if use_order_by { None } else { order.to_cursor(&obj) };
+                        @%- else %@
                         let cursor = order.to_cursor(&obj);
+                        @%- endif %@
                         Edge::new(
                             cursor.clone().unwrap_or_default(),
                             ResObj::try_from_(&*obj, cursor).unwrap(),
@@ -943,6 +998,10 @@ pub struct @{ selector|pascal }@Request {
     @%- endif %@
     #[serde(default, skip_serializing_if = "Option::is_none")]
     order: Option<_repository_::@{ pascal_name }@Query@{ selector|pascal }@Order>,
+    @%- if def.has_free_order() %@
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    order_by: Option<Vec<_repository_::@{ pascal_name }@OrderBy>>,
+    @%- endif %@
     #[serde(default, skip_serializing_if = "Option::is_none")]
     limit: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -994,6 +1053,15 @@ async fn @{ selector }@_handler(
             query = query.limit(limit);
         }
         let order = data.order.unwrap_or_default();
+        @%- if def.has_free_order() %@
+        if let Some(order_by) = data.order_by.as_ref().filter(|v| !v.is_empty()) {
+            anyhow::ensure!(data.after.is_none(), "order_by cannot be used with cursor pagination (after); use offset instead.");
+            anyhow::ensure!(data.order.is_none(), "order and order_by cannot be specified together.");
+            _reject_unsortable_fields(order_by).map_err(|e| anyhow::anyhow!(e.message))?;
+            query = query.order_by_fields(order_by.clone());
+            return query.stream(_server::auto_api::USE_SINGLE_TRANSACTION_FOR_STREAM).await;
+        }
+        @%- endif %@
         if let Some(_after) = &data.after {
             match order {
                 @%- for (order, order_def) in selector_def.orders %@
@@ -1034,9 +1102,17 @@ async fn @{ selector }@_handler(
         let repo = RepositoryImpl::new_with_ctx(&ctx);
         let stream = crate::api_selector!(_fetch(&repo, &auth, &data), repo);
         let order = data.order.unwrap_or_default();
+        @%- if def.has_free_order() %@
+        // 任意ソート (order_by) はカーソルに対応しない
+        let use_order_by = data.order_by.as_ref().is_some_and(|v| !v.is_empty());
+        let stream = stream.map(move |obj| {
+            obj.and_then(|obj| ResObj::try_from_(&*obj, if use_order_by { None } else { order.to_cursor(&obj) }))
+        });
+        @%- else %@
         let stream = stream.map(move |obj| {
             obj.and_then(|obj| ResObj::try_from_(&*obj, order.to_cursor(&obj)))
         });
+        @%- endif %@
         Ok::<_, anyhow::Error>(stream)
     }
     .await;
