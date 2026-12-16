@@ -1,10 +1,12 @@
+import { apiUrl } from "@/lib/api";
 import * as React from "react";
 import {
   ScrollRestoration,
   useNavigate,
   useRouteLoaderData,
+  useRevalidator,
   Link,
-} from "react-router-dom";
+} from "react-router";
 import { Helmet } from "react-helmet-async";
 import {
   DragDropContext,
@@ -25,6 +27,13 @@ function Values() {
   const navigate = useNavigate();
   const [_voList, _jsonSchema] = useRouteLoaderData("index") as [any[], any];
   const [voList, setVoList] = React.useState(_voList);
+  // loader が再実行されたら一覧を同期する
+  const [prevVoList, setPrevVoList] = React.useState(_voList);
+  if (_voList !== prevVoList) {
+    setPrevVoList(_voList);
+    setVoList(_voList);
+  }
+  const revalidator = useRevalidator();
   const [reordering, setReorder] = React.useState(false);
   const [selectedItems, setSelectedItems] = React.useState([] as any);
   const handleDelete = async () => {
@@ -35,18 +44,22 @@ function Values() {
     if (!confirm(msg)) {
       return;
     }
-    for (const item of selectedItems) {
-      const res = await fetch(`/api/vo/simple/${item.name}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const response = await res.text();
-        alert(response);
-        return;
+    try {
+      for (const item of selectedItems) {
+        const res = await fetch(apiUrl`/api/vo/simple/${item.name}`, {
+          method: "DELETE",
+        });
+        if (!res.ok) {
+          const response = await res.text();
+          alert(response);
+          return;
+        }
+        setVoList((prev: any[]) => prev.filter((v: any) => v.name !== item.name));
       }
-      setVoList(voList.filter((v: any) => v.name !== item.name));
+    } finally {
+      setSelectedItems([]);
+      revalidator.revalidate();
     }
-    setSelectedItems([]);
   };
 
   const reorder = (startIndex: number, endIndex: number) => {
@@ -64,7 +77,7 @@ function Values() {
     const update = reorder(source.index, destination.index);
     setVoList(update);
 
-    const res = await fetch(`/api/vo/simple`, {
+    const res = await fetch(apiUrl`/api/vo/simple`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(update),
@@ -73,6 +86,7 @@ function Values() {
       const response = await res.text();
       alert(response);
     }
+    revalidator.revalidate();
   };
 
   return (
@@ -157,7 +171,7 @@ function Values() {
                     header: "Name",
                     cell: (item: any) => (
                       <Link
-                        to={`${item.name}`}
+                        to={encodeURIComponent(item.name)}
                         style={{
                           textDecoration: "none",
                         }}

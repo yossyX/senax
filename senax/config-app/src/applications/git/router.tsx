@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import { apiUrl } from "@/lib/api";
 import { Suspense, lazy } from "react";
 import { RouteObject } from "react-router";
 
@@ -25,7 +26,7 @@ const routes: RouteObject[] = [
     path: "",
     element: <Index />,
     loader: async () => {
-      return Promise.all([fetch_json(`/api/git/result`)]);
+      return Promise.all([fetch_json(apiUrl`/api/git/result`)]);
     },
   },
 ];

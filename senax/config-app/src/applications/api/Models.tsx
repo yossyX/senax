@@ -1,7 +1,8 @@
+import { apiUrl } from "@/lib/api";
 import * as React from "react";
-import { useNavigate, useParams, useRouteLoaderData } from "react-router-dom";
+import { useNavigate, useParams, useRevalidator, useRouteLoaderData } from "react-router";
 import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import Container from "@cloudscape-design/components/container";
 import { ContentLayout, Header } from "@cloudscape-design/components";
 import Table from "@cloudscape-design/components/table";
@@ -15,6 +16,13 @@ function Models() {
   const group = params.group;
   const [ini_models] = useRouteLoaderData("api_models") as any;
   const [models, setModels] = React.useState(ini_models);
+  // loader が再実行されたら一覧を同期する
+  const [prevIniModels, setPrevIniModels] = React.useState(ini_models);
+  if (ini_models !== prevIniModels) {
+    setPrevIniModels(ini_models);
+    setModels(ini_models);
+  }
+  const revalidator = useRevalidator();
   const [selectedItems, setSelectedItems] = React.useState([] as any);
   const handleClean = async () => {
     const msg =
@@ -23,7 +31,7 @@ function Models() {
       return;
     }
     const res = await fetch(
-      `/api/clean_api_server/${params.server}/${params.db}/${params.group}`,
+      apiUrl`/api/clean_api_server/${params.server}/${params.db}/${params.group}`,
     );
     if (!res.ok) {
       const response = await res.text();
@@ -31,6 +39,7 @@ function Models() {
       return;
     }
     setModels(await res.json());
+    revalidator.revalidate();
   };
   const handleDelete = async () => {
     const msg =
@@ -40,21 +49,25 @@ function Models() {
     if (!confirm(msg)) {
       return;
     }
-    for (const item of selectedItems) {
-      const res = await fetch(
-        `/api/api_server/${params.server}/${params.db}/${params.group}/${item.name}`,
-        {
-          method: "DELETE",
-        },
-      );
-      if (!res.ok) {
-        const response = await res.text();
-        alert(response);
-        return;
+    try {
+      for (const item of selectedItems) {
+        const res = await fetch(
+          apiUrl`/api/api_server/${params.server}/${params.db}/${params.group}/${item.name}`,
+          {
+            method: "DELETE",
+          },
+        );
+        if (!res.ok) {
+          const response = await res.text();
+          alert(response);
+          return;
+        }
+        setModels((prev: any[]) => prev.filter((v: any) => v.name !== item.name));
       }
-      setModels(models.filter((v: any) => v.name !== item.name));
+    } finally {
+      setSelectedItems([]);
+      revalidator.revalidate();
     }
-    setSelectedItems([]);
   };
 
   return (
@@ -95,7 +108,7 @@ function Models() {
               {
                 id: "name",
                 header: "name",
-                cell: (item: any) => <Link to={item.name}>{item.name}</Link>,
+                cell: (item: any) => <Link to={encodeURIComponent(item.name)}>{item.name}</Link>,
                 isRowHeader: true,
               },
             ]}

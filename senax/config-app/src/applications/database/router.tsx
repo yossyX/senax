@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import { apiUrl } from "@/lib/api";
 import { Suspense, lazy } from "react";
 import { RouteObject, redirect } from "react-router";
 
@@ -29,8 +30,8 @@ const routes: RouteObject[] = [
     id: "db",
     loader: async ({ params }) => {
       return Promise.all([
-        fetch_json(`/api/db/${params.db}`),
-        fetch_json(`/api/vo/simple`),
+        fetch_json(apiUrl`/api/db/${params.db}`),
+        fetch_json(apiUrl`/api/vo/simple`),
       ]);
     },
     handle: {
@@ -45,11 +46,11 @@ const routes: RouteObject[] = [
         path: "_config",
         element: <Config />,
         loader: async () => {
-          return fetch_json(`/api/config_schema`);
+          return fetch_json(apiUrl`/api/config_schema`);
         },
         action: async ({ params, request }) => {
           const data = await request.json();
-          const res = await fetch(`/api/db/${params.db}`, {
+          const res = await fetch(apiUrl`/api/db/${params.db}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data),
@@ -69,9 +70,9 @@ const routes: RouteObject[] = [
         id: "group",
         loader: async ({ params }) => {
           return Promise.all([
-            fetch_json(`/api/models/${params.db}/${params.group}`),
-            fetch_json(`/api/model_schema`),
-            fetch_json(`/api/model_names/${params.db}`),
+            fetch_json(apiUrl`/api/models/${params.db}/${params.group}`),
+            fetch_json(apiUrl`/api/model_schema`),
+            fetch_json(apiUrl`/api/model_names/${params.db}`),
           ]);
         },
         handle: {
@@ -88,7 +89,7 @@ const routes: RouteObject[] = [
             action: async ({ params, request }) => {
               const data = await request.json();
               const res = await fetch(
-                `/api/models/${params.db}/${params.group}`,
+                apiUrl`/api/models/${params.db}/${params.group}`,
                 {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
@@ -111,7 +112,7 @@ const routes: RouteObject[] = [
             action: async ({ params, request }) => {
               const data = await request.json();
               const res = await fetch(
-                `/api/models/${params.db}/${params.group}/${params.model}`,
+                apiUrl`/api/models/${params.db}/${params.group}/${params.model}`,
                 {
                   method: "PUT",
                   headers: { "Content-Type": "application/json" },

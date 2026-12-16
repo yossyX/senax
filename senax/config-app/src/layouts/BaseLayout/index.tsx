@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { AppLayout } from "@cloudscape-design/components";
-import { Outlet } from "react-router-dom";
+import { Outlet } from "react-router";
 
 interface Props {
   children?: ReactNode;

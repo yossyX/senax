@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import { apiUrl } from "@/lib/api";
 import { Suspense, lazy } from "react";
 import { RouteObject, redirect } from "react-router";
 
@@ -30,7 +31,7 @@ const routes: RouteObject[] = [
     path: ":server",
     id: "db_list",
     loader: async ({ params }) => {
-      return fetch_json(`/api/api_server/${params.server}/_db`);
+      return fetch_json(apiUrl`/api/api_server/${params.server}/_db`);
     },
     handle: {
       crumb: (match: any) => ({ text: match.params.server, href: match.pathname })
@@ -45,13 +46,13 @@ const routes: RouteObject[] = [
         element: <Config />,
         loader: async ({ params }) => {
           return Promise.all([
-            fetch_json(`/api/api_config_schema`),
-            fetch_json(`/api/api_server/${params.server}/_config`),
+            fetch_json(apiUrl`/api/api_config_schema`),
+            fetch_json(apiUrl`/api/api_server/${params.server}/_config`),
           ]);
         },
         action: async ({ params, request }) => {
           const data = await request.json();
-          const res = await fetch(`/api/api_server/${params.server}/_config`, {
+          const res = await fetch(apiUrl`/api/api_server/${params.server}/_config`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data),
@@ -71,7 +72,7 @@ const routes: RouteObject[] = [
         id: "api_groups",
         loader: async ({ params }) => {
           return fetch_json(
-            `/api/api_server/${params.server}/${params.db}/_config`,
+            apiUrl`/api/api_server/${params.server}/${params.db}/_config`,
           );
         },
         handle: {
@@ -87,18 +88,18 @@ const routes: RouteObject[] = [
             element: <DbConfig />,
             loader: async ({ params }) => {
               return Promise.all([
-                fetch_json(`/api/api_db_schema`),
+                fetch_json(apiUrl`/api/api_db_schema`),
                 fetch_json(
-                  `/api/api_server/${params.server}/${params.db}/_config`,
+                  apiUrl`/api/api_server/${params.server}/${params.db}/_config`,
                 ),
-                fetch_json(`/api/api_server/${params.server}/_config`),
-                fetch_json(`/api/api_server/${params.server}/${params.db}/_groups`),
+                fetch_json(apiUrl`/api/api_server/${params.server}/_config`),
+                fetch_json(apiUrl`/api/api_server/${params.server}/${params.db}/_groups`),
               ]);
             },
             action: async ({ params, request }) => {
               const data = await request.json();
               const res = await fetch(
-                `/api/api_server/${params.server}/${params.db}/_config`,
+                apiUrl`/api/api_server/${params.server}/${params.db}/_config`,
                 {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
@@ -121,12 +122,12 @@ const routes: RouteObject[] = [
             loader: async ({ params }) => {
               return Promise.all([
                 fetch_json(
-                  `/api/api_server/${params.server}/${params.db}/${params.group}`,
+                  apiUrl`/api/api_server/${params.server}/${params.db}/${params.group}`,
                 ),
-                fetch_json(`/api/api_schema`),
-                fetch_json(`/api/api_server/${params.server}/${params.db}/${params.group}/_models`),
-                fetch_json(`/api/api_server/${params.server}/_config`),
-                fetch_json(`/api/api_server/${params.server}/${params.db}/_config`),
+                fetch_json(apiUrl`/api/api_schema`),
+                fetch_json(apiUrl`/api/api_server/${params.server}/${params.db}/${params.group}/_models`),
+                fetch_json(apiUrl`/api/api_server/${params.server}/_config`),
+                fetch_json(apiUrl`/api/api_server/${params.server}/${params.db}/_config`),
               ]);
             },
             handle: {
@@ -143,7 +144,7 @@ const routes: RouteObject[] = [
                 action: async ({ params, request }) => {
                   const data = await request.json();
                   const res = await fetch(
-                    `/api/api_server/${params.server}/${params.db}/${params.group}`,
+                    apiUrl`/api/api_server/${params.server}/${params.db}/${params.group}`,
                     {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
@@ -166,7 +167,7 @@ const routes: RouteObject[] = [
                 action: async ({ params, request }) => {
                   const data = await request.json();
                   const res = await fetch(
-                    `/api/api_server/${params.server}/${params.db}/${params.group}/${params.model}`,
+                    apiUrl`/api/api_server/${params.server}/${params.db}/${params.group}/${params.model}`,
                     {
                       method: "PUT",
                       headers: { "Content-Type": "application/json" },

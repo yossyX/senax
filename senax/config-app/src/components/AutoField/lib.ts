@@ -63,7 +63,7 @@ function _createYupSchema(
       .transform((value, _originalValue) =>
         Number.isNaN(value) ? null : value,
       );
-    if (definition.minimum) {
+    if (definition.minimum !== undefined && definition.minimum !== null) {
       def = def.min(definition.minimum);
     }
   } else if (definition.type === "boolean") {

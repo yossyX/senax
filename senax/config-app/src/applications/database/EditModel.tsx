@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api";
 import * as React from "react";
 import { Helmet } from "react-helmet-async";
 import {
@@ -8,7 +9,7 @@ import {
   useRouteLoaderData,
   useSubmit,
   useBlocker,
-} from "react-router-dom";
+} from "react-router";
 import { useForm, useWatch } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import Form from "@cloudscape-design/components/form";
@@ -366,23 +367,20 @@ function EditModel() {
 export default EditModel;
 
 const Inheritance = ({ formData }: any) => {
-  const extendsList = React.useMemo(() => {
-    const baseGroup = formData.additionalData.group;
-    const list: string[] = [];
-    for (const model of formData.additionalData.model_names[baseGroup]) {
-      if (model != formData.additionalData.selfModel.name) {
-        list.push(model);
+  const baseGroup = formData.additionalData.group;
+  const extendsList: string[] = [];
+  for (const model of formData.additionalData.model_names[baseGroup] || []) {
+    if (model != formData.additionalData.selfModel.name) {
+      extendsList.push(model);
+    }
+  }
+  for (const group of formData.additionalData.group_names) {
+    if (group != baseGroup) {
+      for (const model of formData.additionalData.model_names[group] || []) {
+        extendsList.push(group + "::" + model);
       }
     }
-    for (const group of formData.additionalData.group_names) {
-      if (group != baseGroup) {
-        for (const model of formData.additionalData.model_names[group]) {
-          list.push(group + "::" + model);
-        }
-      }
-    }
-    return list;
-  }, []);
+  }
 
   return (
     <>
@@ -541,7 +539,7 @@ function BelongsTo({ formData }: any) {
         });
       }
     }
-  }, [model]);
+  }, [formData.form, model]);
   const baseGroup = formData.additionalData.group;
   return (
     <>
@@ -586,29 +584,39 @@ function BelongsToOuterDb({ formData }: any) {
     name: "db",
   });
   const baseGroup = formData.additionalData.group;
-  const [groups, setGroups] = React.useState([]);
+  const [groups, setGroups] = React.useState([] as any[]);
+  const [modelNames, setModelNames] = React.useState({} as any);
   React.useEffect(() => {
-    if (db) {
-      fetch(`/api/db/${db}`)
-        .then((res) => res.json())
-        .then((json) => setGroups(json.groups))
-        .catch(() => alert("error"));
-    }
+    setGroups([]);
+    setModelNames({});
+    if (!db) return;
+    // db は入力途中の値でも変わるため、古い応答は捨てる。存在しない db は候補なしとする
+    let ignore = false;
+    fetch(apiUrl`/api/db/${db}`)
+      .then((res) => (res.ok ? res.json() : { groups: [] }))
+      .then((json) => {
+        if (!ignore) setGroups(json.groups || []);
+      })
+      .catch(() => {
+        if (!ignore) alert("error");
+      });
+    fetch(apiUrl`/api/model_names/${db}`)
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((json) => {
+        if (!ignore) setModelNames(json || {});
+      })
+      .catch(() => {
+        if (!ignore) alert("error");
+      });
+    return () => {
+      ignore = true;
+    };
   }, [db]);
   const group = useWatch({
     control: formData.form.control,
     name: "group",
   });
-  const [models, setModels] = React.useState([]);
-  React.useEffect(() => {
-    const g = group || baseGroup;
-    if (db && g) {
-      fetch(`/api/model_names/${db}`)
-        .then((res) => res.json())
-        .then((json) => setModels(json[g] || []))
-        .catch(() => alert("error"));
-    }
-  }, [db, group]);
+  const models: string[] = modelNames[group || baseGroup] || [];
   const model = useWatch({
     control: formData.form.control,
     name: "model",
@@ -622,7 +630,7 @@ function BelongsToOuterDb({ formData }: any) {
         });
       }
     }
-  }, [model]);
+  }, [formData.form, model]);
   return (
     <>
       <SpaceBetween direction="vertical" size="xs">
@@ -668,18 +676,11 @@ function HasOne({ formData }: any) {
         });
       }
     }
-  }, [model]);
+  }, [formData.form, model]);
   const baseGroup = formData.additionalData.group;
-  const [foreign, setForeign] = React.useState(undefined as any);
   const db = formData.additionalData.db;
   const _group = group || formData.additionalData.group;
-  React.useEffect(() => {
-    fetch(`/api/models/${db}/${_group}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setForeign(data.find((v: any) => v.name === model));
-      });
-  }, [db, group, model]);
+  const foreign = useModelList(db, _group)?.find((v: any) => v.name === model);
   return (
     <>
       <SpaceBetween direction="vertical" size="xs">
@@ -716,25 +717,18 @@ function HasMany({ formData }: any) {
   });
   React.useEffect(() => {
     if (formData.form.getValues("name") === undefined) {
-      if (model !== undefined) {
+      if (model) {
         formData.form.setValue("name", pluralize.plural(model), {
           shouldDirty: true,
           shouldValidate: true,
         });
       }
     }
-  }, [model]);
+  }, [formData.form, model]);
   const baseGroup = formData.additionalData.group;
-  const [foreign, setForeign] = React.useState(undefined as any);
   const db = formData.additionalData.db;
   const _group = group || formData.additionalData.group;
-  React.useEffect(() => {
-    fetch(`/api/models/${db}/${_group}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setForeign(data.find((v: any) => v.name === model));
-      });
-  }, [db, group, model]);
+  const foreign = useModelList(db, _group)?.find((v: any) => v.name === model);
   return (
     <>
       <SpaceBetween direction="vertical" size="xs">
@@ -870,9 +864,9 @@ function Selector({ formData, definitions }: any) {
 
 function Filter({ formData, definitions }: any) {
   const relationList: any[] = [].concat(
-    formData.additionalData.modelData.belongs_to || [],
-    formData.additionalData.modelData.has_one || [],
-    formData.additionalData.modelData.has_many || [],
+    formData.additionalData.modelData?.belongs_to || [],
+    formData.additionalData.modelData?.has_one || [],
+    formData.additionalData.modelData?.has_many || [],
   );
 
   const type = useWatch({
@@ -905,19 +899,12 @@ function Filter({ formData, definitions }: any) {
         });
       }
     }
-  }, [fields, relation]);
-  const [foreign, setForeign] = React.useState(undefined as any);
+  }, [formData.form, fields, relation]);
   const db = formData.additionalData.db;
   const relationDef = relationList.find((v: any) => v.name === relation);
   const name = relationDef?.model || relation || "";
   const group = relationDef?.group || formData.additionalData.group;
-  React.useEffect(() => {
-    fetch(`/api/models/${db}/${group}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setForeign(data.find((v: any) => v.name === name));
-      });
-  }, [db, group, name]);
+  const foreign = useModelList(db, group)?.find((v: any) => v.name === name);
   const fieldsAutocomplete = React.useMemo(() => {
     return getFieldNames(formData.additionalData);
   }, [formData.additionalData]);
@@ -929,9 +916,9 @@ function Filter({ formData, definitions }: any) {
     if (relation) {
       return ["exists", "eq_any"]
     }
-    let types: string[] = [];
+    const types: string[] = [];
     const fieldName = Array.isArray(fields) ? fields[0] : fields;
-    let type = getFieldType(formData.additionalData, fieldName);
+    const type = getFieldType(formData.additionalData, fieldName);
     if ([
       "char",
       "id_varchar",
@@ -1095,14 +1082,36 @@ function OrderList({ formData }: any) {
   );
 }
 
+/** db/group のモデル一覧を取得する。db/group が変わったら古い応答は捨てる */
+function useModelList(db?: string, group?: string): any[] | undefined {
+  const [list, setList] = React.useState(undefined as any[] | undefined);
+  React.useEffect(() => {
+    setList(undefined);
+    if (!db || !group) return;
+    let ignore = false;
+    fetch(apiUrl`/api/models/${db}/${group}`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (!ignore) setList(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (!ignore) setList([]);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [db, group]);
+  return list;
+}
+
 function getFieldNames(additionalData: any) {
-  let fields = getFieldInfos(additionalData);
+  const fields = getFieldInfos(additionalData);
   return fields
     .map((v: any) => v.name);
 }
 
 function getFieldType(additionalData: any, name?: string) {
-  let fields = getFieldInfos(additionalData);
+  const fields = getFieldInfos(additionalData);
   return fields
     .find((v: any) => v.name == name)?.type
 }

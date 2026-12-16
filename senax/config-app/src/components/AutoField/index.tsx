@@ -44,6 +44,7 @@ interface Props {
 function AutoField(props: Props) {
   const name = props.name;
   const path = props.path || "";
+  const fullName = `${path}${name}`;
   const form = props.form;
   const errors = props.errors || form.formState.errors;
   const schema = props.schema;
@@ -83,7 +84,7 @@ function AutoField(props: Props) {
       : definition.items;
 
     if (items.type === "object") {
-      if (props.hidden && (form.getValues(name) === undefined || form.getValues(name)?.length == 0)) {
+      if (props.hidden && (form.getValues(fullName) === undefined || form.getValues(fullName)?.length == 0)) {
         return <></>;
       }
       return (
@@ -107,7 +108,7 @@ function AutoField(props: Props) {
         />
       );
     } else if (props.options) {
-      if (props.hidden && (form.getValues(name) === undefined || form.getValues(name)?.length == 0)) {
+      if (props.hidden && (form.getValues(fullName) === undefined || form.getValues(fullName)?.length == 0)) {
         return <></>;
       }
       return (
@@ -124,7 +125,7 @@ function AutoField(props: Props) {
         />
       );
     } else {
-      if (props.hidden && !form.getValues(name)) {
+      if (props.hidden && !form.getValues(fullName)) {
         return <></>;
       }
       return (
@@ -142,7 +143,7 @@ function AutoField(props: Props) {
       );
     }
   } else if (type == "object") {
-    if (props.hidden && (form.getValues(name) === undefined || JSON.stringify(form.getValues(name)) === "{}")) {
+    if (props.hidden && (form.getValues(fullName) === undefined || JSON.stringify(form.getValues(fullName)) === "{}")) {
       return <></>;
     }
     return (
@@ -160,7 +161,7 @@ function AutoField(props: Props) {
     );
   } else if (definition.enum) {
     if (props.formType === "radio") {
-      if (props.hidden && !form.getValues(name)) {
+      if (props.hidden && !form.getValues(fullName)) {
         return <></>;
       }
       return (
@@ -175,7 +176,7 @@ function AutoField(props: Props) {
         />
       );
     } else {
-      if (props.hidden && !form.getValues(name)) {
+      if (props.hidden && !form.getValues(fullName)) {
         return <></>;
       }
       return (
@@ -194,7 +195,7 @@ function AutoField(props: Props) {
       );
     }
   } else if (type == "boolean" && definition.nullable) {
-    if (props.hidden && (form.getValues(name) === undefined || form.getValues(name) === null || form.getValues(name) === "")) {
+    if (props.hidden && (form.getValues(fullName) === undefined || form.getValues(fullName) === null || form.getValues(fullName) === "")) {
       return <></>;
     }
     return (
@@ -208,7 +209,7 @@ function AutoField(props: Props) {
       />
     );
   } else if (type == "boolean") {
-    if (props.hidden && !form.getValues(name)) {
+    if (props.hidden && !form.getValues(fullName)) {
       return <></>;
     }
     return (
@@ -223,7 +224,7 @@ function AutoField(props: Props) {
       />
     );
   } else if (type == "integer") {
-    if (props.hidden && (form.getValues(name) === undefined || form.getValues(name) === null)) {
+    if (props.hidden && (form.getValues(fullName) === undefined || form.getValues(fullName) === null)) {
       return <></>;
     }
     return (
@@ -259,7 +260,7 @@ function AutoField(props: Props) {
       />
     );
   } else if (props.autocomplete || property.autocomplete) {
-    if (props.hidden && !form.getValues(name)) {
+    if (props.hidden && !form.getValues(fullName)) {
       return <></>;
     }
     return (
@@ -299,7 +300,7 @@ function AutoField(props: Props) {
       />
     );
   } else if (props.codeEditor) {
-    if (props.hidden && !form.getValues(name)) {
+    if (props.hidden && !form.getValues(fullName)) {
       return <></>;
     }
     return (
@@ -312,8 +313,8 @@ function AutoField(props: Props) {
         label={labelWithOptionality}
       />
     );
-  } else if (props.textarea || (form.getValues(name) || "").includes("\n")) {
-    if (props.hidden && !form.getValues(name)) {
+  } else if (props.textarea || (form.getValues(fullName) || "").includes("\n")) {
+    if (props.hidden && !form.getValues(fullName)) {
       return <></>;
     }
     return (
@@ -349,7 +350,7 @@ function AutoField(props: Props) {
       />
     );
   }
-  if (props.hidden && !form.getValues(name)) {
+  if (props.hidden && !form.getValues(fullName)) {
     return <></>;
   }
   return (

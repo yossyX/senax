@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api";
 import * as React from "react";
 import { Helmet } from "react-helmet-async";
 import {
@@ -8,7 +9,7 @@ import {
   useRouteLoaderData,
   useSubmit,
   useBlocker,
-} from "react-router-dom";
+} from "react-router";
 import { useForm, useWatch } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import Form from "@cloudscape-design/components/form";
@@ -88,20 +89,16 @@ function EditApi() {
     control: form.control,
     name: "enable_import",
   });
-  const [modelData, setModelData] = React.useState(undefined as any);
-  const server = params.server;
-  const db_path = params.db;
+  // models は loader で取得済みの /api/api_server/:server/:db/:group/_models
+  const modelData = models.find((v: any) =>
+    model_name ? v.name === model_name : v.name === name,
+  );
   const group_path = params.group;
-  React.useEffect(() => {
-    fetch(`/api/api_server/${server}/${db_path}/${group_path}/_models`)
-      .then((res) => res.json())
-      .then((data) => {
-        setModelData(data.find((v: any) => model_name ? (v.name === model_name) : (v.name === name)));
-      });
-  }, [db_path, group_path, name, model_name]);
 
   const db = apiDbConfig.db || params.db;
-  let group = apiDbConfig.groups.find((e: any) => e.name === group_path).group || group_path;
+  const group =
+    apiDbConfig.groups?.find((e: any) => e.name === group_path)?.group ||
+    group_path;
 
   const [dirtyDialog, setDirtyDialog] = React.useState(false);
   const dirty = React.useRef(false);
@@ -327,19 +324,27 @@ function Relation({ formData, definitions }: any) {
     control: formData.form.control,
     name: "name",
   });
-  const [foreign, setForeign] = React.useState(undefined as any);
   const relationDef = relations.find((v: any) => v[0] == relation)?.[1];
   const db = (relationDef?.db || formData.additionalData.db);
   const ms = (relationDef?.model || relation || "").split("::") || [];
   const name = ms.pop();
   const group = relationDef?.group || (ms.length > 0 ? ms[0] : formData.additionalData.group);
+  const [mergedModels, setMergedModels] = React.useState(undefined as any[] | undefined);
   React.useEffect(() => {
-    fetch(`/api/merged_models/${db}/${group}`)
+    let ignore = false;
+    setMergedModels(undefined);
+    fetch(apiUrl`/api/merged_models/${db}/${group}`)
       .then((res) => res.json())
       .then((data) => {
-        setForeign(data.find((v: any) => v.name === name));
+        if (!ignore) setMergedModels(data);
       });
-  }, [db, group, name]);
+    return () => {
+      ignore = true;
+    };
+  }, [db, group]);
+  const foreign = mergedModels?.find((v: any) => v.name === name);
+  const parentName = formData.additionalData.modelData?.name;
+  const titleSuffix = parentName ? ` (${parentName})` : "";
   const additionalData = {
     ...formData.additionalData,
     db,
@@ -367,10 +372,7 @@ function Relation({ formData, definitions }: any) {
           ]}
           hidden={!foreign}
           dialogTitle={
-            formData.schema.properties["fields"].title +
-            " (" +
-            formData.additionalData.modelData.name +
-            ")"
+            formData.schema.properties["fields"].title + titleSuffix
           }
           dialog={Field}
           resolver={yupResolver(
@@ -389,10 +391,7 @@ function Relation({ formData, definitions }: any) {
           ]}
           hidden={!foreign}
           dialogTitle={
-            formData.schema.properties["relations"].title +
-            " (" +
-            formData.additionalData.modelData.name +
-            ")"
+            formData.schema.properties["relations"].title + titleSuffix
           }
           dialog={Relation}
           resolver={yupResolver(

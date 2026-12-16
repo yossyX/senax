@@ -26,6 +26,7 @@ const routes: RouteObject[] = [
   {
     path: "/",
     element: <SidebarLayout />,
+    hydrateFallbackElement: <SuspenseLoader />,
     errorElement: <Status500 />,
     children: [
       {
@@ -37,6 +38,7 @@ const routes: RouteObject[] = [
   {
     path: "",
     element: <BaseLayout />,
+    hydrateFallbackElement: <SuspenseLoader />,
     children: [
       {
         path: "*",
@@ -47,6 +49,7 @@ const routes: RouteObject[] = [
   {
     path: "db",
     element: <SidebarLayout />,
+    hydrateFallbackElement: <SuspenseLoader />,
     errorElement: <Status500 />,
     children: databaseRouter,
     handle: {
@@ -56,6 +59,7 @@ const routes: RouteObject[] = [
   {
     path: "vo",
     element: <SidebarLayout />,
+    hydrateFallbackElement: <SuspenseLoader />,
     errorElement: <Status500 />,
     children: [{
       path: "simple",
@@ -68,6 +72,7 @@ const routes: RouteObject[] = [
   {
     path: "api_server",
     element: <SidebarLayout />,
+    hydrateFallbackElement: <SuspenseLoader />,
     errorElement: <Status500 />,
     children: apiRouter,
     handle: {
@@ -77,12 +82,14 @@ const routes: RouteObject[] = [
   {
     path: "build",
     element: <SidebarLayout />,
+    hydrateFallbackElement: <SuspenseLoader />,
     errorElement: <Status500 />,
     children: buildRouter,
   },
   {
     path: "git",
     element: <SidebarLayout />,
+    hydrateFallbackElement: <SuspenseLoader />,
     errorElement: <Status500 />,
     children: gitRouter,
   },

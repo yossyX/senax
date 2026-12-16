@@ -27,8 +27,8 @@ function AutoNullableCheckbox(props: Props) {
         <FormField errorText={errors[name]?.message}>
           <Checkbox
             name={name}
-            onChange={({ detail }) => {
-              let value = detail.checked as any;
+            onChange={() => {
+              let value: any;
               if (field.value === undefined || field.value === null) {
                 value = true;
               } else if (field.value) {

@@ -1,8 +1,9 @@
+import { apiUrl } from "@/lib/api";
 import {
   ScrollRestoration,
   useLoaderData,
   useNavigate,
-} from "react-router-dom";
+} from "react-router";
 import { Helmet } from "react-helmet-async";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Button from "@cloudscape-design/components/button";
@@ -16,7 +17,7 @@ function Index() {
 
   const submitBuild = async () => {
     if (confirm("Do you want to run the build?")) {
-      const res = await fetch(`/api/build/exec`, {
+      const res = await fetch(apiUrl`/api/build/exec`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(true),

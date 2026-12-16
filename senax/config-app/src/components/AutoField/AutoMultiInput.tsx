@@ -18,7 +18,7 @@ interface Props {
   isModal?: boolean;
 }
 
-export default (props: Props) => {
+export default function AutoMultiInput(props: Props) {
   const name = props.name;
   const path = props.path;
   const form = props.form;
@@ -46,7 +46,7 @@ export default (props: Props) => {
             <AttributeEditor
               additionalInfo={props.definition.description}
               onAddButtonClick={() => {
-                const value = field.value || [];
+                const value = [...(field.value || [])];
                 value.push("");
                 form.setValue(
                   fullPath,
@@ -57,7 +57,7 @@ export default (props: Props) => {
               onRemoveButtonClick={({
                 detail: { itemIndex }
               }) => {
-                const value = field.value || [];
+                const value = [...(field.value || [])];
                 value.splice(itemIndex, 1);
                 form.setValue(
                   fullPath,
@@ -68,19 +68,23 @@ export default (props: Props) => {
               items={field.value || []}
               customRowActions={({ itemIndex }) => {
                 const onClick = ({ detail: { id } }: any) => {
-                  const value = field.value || [];
+                  const value = [...(field.value || [])];
                   const item = value[itemIndex];
                   switch (id) {
                     case "move-up":
+                      if (itemIndex <= 0) return;
                       value[itemIndex] =
                         value[itemIndex - 1];
                       value[itemIndex - 1] = item;
                       break;
                     case "move-down":
+                      if (itemIndex >= value.length - 1) return;
                       value[itemIndex] =
                         value[itemIndex + 1];
                       value[itemIndex + 1] = item;
                       break;
+                    default:
+                      return;
                   }
                   form.setValue(
                     fullPath,
@@ -91,14 +95,18 @@ export default (props: Props) => {
                 return (
                   <ButtonDropdown
                     items={[
-                      { text: "Move up", id: "move-up" },
-                      { text: "Move down", id: "move-down" }
+                      { text: "Move up", id: "move-up", disabled: itemIndex <= 0 },
+                      {
+                        text: "Move down",
+                        id: "move-down",
+                        disabled: itemIndex >= (field.value || []).length - 1,
+                      }
                     ]}
                     ariaLabel={`Remove item ${itemIndex + 1}`}
                     mainAction={{
                       text: "Remove",
                       onClick: () => {
-                        let value = field.value || [];
+                        let value: any[] | undefined = [...(field.value || [])];
                         value.splice(itemIndex, 1);
                         if (value.length == 0) {
                           value = undefined;
@@ -124,7 +132,7 @@ export default (props: Props) => {
                       <Autosuggest
                         disabled={props.disabled}
                         onChange={({ detail }) => {
-                          const value = field.value || [];
+                          const value = [...(field.value || [])];
                           value[itemIndex] = detail.value;
                           form.setValue(
                             fullPath,
@@ -143,7 +151,7 @@ export default (props: Props) => {
                       <Input
                         value={item}
                         onChange={({ detail }) => {
-                          const value = field.value || [];
+                          const value = [...(field.value || [])];
                           value[itemIndex] = detail.value;
                           form.setValue(
                             fullPath,

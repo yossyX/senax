@@ -23,7 +23,6 @@ import Container from "@cloudscape-design/components/container";
 import FormField from "@cloudscape-design/components/form-field";
 
 let ID_APPENDIX = 0;
-// eslint-disable-next-line react-refresh/only-export-components
 export const CLOSE_DIALOG = -2;
 
 const generateId = () => {
@@ -162,7 +161,6 @@ function AutoObjectArray(props: Props) {
         ...data,
       };
       form.setValue(`${path}${name}.${idx}`, mergedData, { shouldDirty: true, shouldValidate: true });
-      `${path}${name}`
       const tmpRows = [...rows];
       tmpRows[idx] = { ...tmpRows[idx], ...input };
       setRows(tmpRows);
@@ -267,7 +265,7 @@ function AutoObjectArray(props: Props) {
           e.cell = (v: any) => v[e.field];
         }
       }
-      // eslint-disable-next-line no-constant-condition
+      // eslint-disable-next-line no-constant-condition, no-constant-binary-expression
       if (false && !props.isModal && e.editable && !("editConfig" in e)) {
         if (property.enum) {
           const values = [{ value: "", label: " " }, ...property.enum];

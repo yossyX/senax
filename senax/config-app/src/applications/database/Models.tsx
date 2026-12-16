@@ -1,11 +1,13 @@
+import { apiUrl } from "@/lib/api";
 import * as React from "react";
 import {
   ScrollRestoration,
   useNavigate,
   useParams,
   useRouteLoaderData,
+  useRevalidator,
   Link,
-} from "react-router-dom";
+} from "react-router";
 import { Helmet } from "react-helmet-async";
 import {
   DragDropContext,
@@ -31,6 +33,13 @@ function Models() {
   const groups = db_data.groups.filter((v: any) => v.name != group).map((v: any) => ({ text: v.name, id: v.name }));
   const [ini_models, _jsonSchema] = useRouteLoaderData("group") as any;
   const [models, setModels] = React.useState(ini_models);
+  // loader が再実行されたら一覧を同期する
+  const [prevIniModels, setPrevIniModels] = React.useState(ini_models);
+  if (ini_models !== prevIniModels) {
+    setPrevIniModels(ini_models);
+    setModels(ini_models);
+  }
+  const revalidator = useRevalidator();
   const [reordering, setReorder] = React.useState(false);
   const [selectedItems, setSelectedItems] = React.useState([] as any);
   const handleMoveTo = async (move_to: string) => {
@@ -41,35 +50,39 @@ function Models() {
     if (!confirm(msg)) {
       return;
     }
-    for (const item of selectedItems) {
-      const move_res = await fetch(
-        `/api/models/${params.db}/${move_to}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(item),
-        },
-      );
-      if (!move_res.ok) {
-        const response = await move_res.text();
-        alert(response);
-        return;
-      }
+    try {
+      for (const item of selectedItems) {
+        const move_res = await fetch(
+          apiUrl`/api/models/${params.db}/${move_to}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item),
+          },
+        );
+        if (!move_res.ok) {
+          const response = await move_res.text();
+          alert(response);
+          return;
+        }
 
-      const del_res = await fetch(
-        `/api/models/${params.db}/${params.group}/${item.name}`,
-        {
-          method: "DELETE",
-        },
-      );
-      if (!del_res.ok) {
-        const response = await del_res.text();
-        alert(response);
-        return;
+        const del_res = await fetch(
+          apiUrl`/api/models/${params.db}/${params.group}/${item.name}`,
+          {
+            method: "DELETE",
+          },
+        );
+        if (!del_res.ok) {
+          const response = await del_res.text();
+          alert(response);
+          return;
+        }
+        setModels((prev: any[]) => prev.filter((v: any) => v.name !== item.name));
       }
-      setModels(models.filter((v: any) => v.name !== item.name));
+    } finally {
+      setSelectedItems([]);
+      revalidator.revalidate();
     }
-    setSelectedItems([]);
   };
   const handleDelete = async () => {
     const msg =
@@ -79,21 +92,25 @@ function Models() {
     if (!confirm(msg)) {
       return;
     }
-    for (const item of selectedItems) {
-      const res = await fetch(
-        `/api/models/${params.db}/${params.group}/${item.name}`,
-        {
-          method: "DELETE",
-        },
-      );
-      if (!res.ok) {
-        const response = await res.text();
-        alert(response);
-        return;
+    try {
+      for (const item of selectedItems) {
+        const res = await fetch(
+          apiUrl`/api/models/${params.db}/${params.group}/${item.name}`,
+          {
+            method: "DELETE",
+          },
+        );
+        if (!res.ok) {
+          const response = await res.text();
+          alert(response);
+          return;
+        }
+        setModels((prev: any[]) => prev.filter((v: any) => v.name !== item.name));
       }
-      setModels(models.filter((v: any) => v.name !== item.name));
+    } finally {
+      setSelectedItems([]);
+      revalidator.revalidate();
     }
-    setSelectedItems([]);
   };
 
   const reorder = (startIndex: number, endIndex: number) => {
@@ -111,7 +128,7 @@ function Models() {
     const update = reorder(source.index, destination.index);
     setModels(update);
 
-    const res = await fetch(`/api/models/${params.db}/${params.group}`, {
+    const res = await fetch(apiUrl`/api/models/${params.db}/${params.group}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(update),
@@ -120,6 +137,7 @@ function Models() {
       const response = await res.text();
       alert(response);
     }
+    revalidator.revalidate();
   };
 
   return (
@@ -212,7 +230,7 @@ function Models() {
                     header: "Name",
                     cell: (item: any) => (
                       <Link
-                        to={`${item.name}`}
+                        to={encodeURIComponent(item.name)}
                         style={{
                           textDecoration: "none",
                         }}

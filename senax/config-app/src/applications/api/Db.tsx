@@ -1,6 +1,6 @@
-import { useNavigate, useParams, useRouteLoaderData } from "react-router-dom";
+import { useNavigate, useParams, useRouteLoaderData } from "react-router";
 import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import Container from "@cloudscape-design/components/container";
 import { ContentLayout, Header } from "@cloudscape-design/components";
 import Table from "@cloudscape-design/components/table";
@@ -38,7 +38,7 @@ function Db() {
               {
                 id: "name",
                 header: "name",
-                cell: (item: any) => <Link to={item}>{item}</Link>,
+                cell: (item: any) => <Link to={encodeURIComponent(item)}>{item}</Link>,
                 isRowHeader: true,
               },
             ]}

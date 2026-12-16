@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import { apiUrl } from "@/lib/api";
 import { Suspense, lazy } from "react";
 import { RouteObject, redirect } from "react-router";
 
@@ -27,8 +28,8 @@ const routes: RouteObject[] = [
     id: "index",
     loader: async () => {
       return Promise.all([
-        fetch_json(`/api/vo/simple`),
-        fetch_json(`/api/vo_schema/simple`),
+        fetch_json(apiUrl`/api/vo/simple`),
+        fetch_json(apiUrl`/api/vo_schema/simple`),
       ]);
     },
     handle: {
@@ -44,7 +45,7 @@ const routes: RouteObject[] = [
         element: <EditValue />,
         action: async ({ request }) => {
           const data = await request.json();
-          const res = await fetch(`/api/vo/simple`, {
+          const res = await fetch(apiUrl`/api/vo/simple`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data),
@@ -64,7 +65,7 @@ const routes: RouteObject[] = [
         element: <EditValue />,
         action: async ({ params, request }) => {
           const data = await request.json();
-          const res = await fetch(`/api/vo/simple/${params.vo}`, {
+          const res = await fetch(apiUrl`/api/vo/simple/${params.vo}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data),

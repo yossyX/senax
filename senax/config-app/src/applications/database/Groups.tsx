@@ -1,6 +1,6 @@
-import { useNavigate, useParams, useRouteLoaderData } from "react-router-dom";
+import { useNavigate, useParams, useRouteLoaderData } from "react-router";
 import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import Container from "@cloudscape-design/components/container";
 import { ContentLayout, Header } from "@cloudscape-design/components";
 import Table from "@cloudscape-design/components/table";
@@ -39,7 +39,7 @@ function Groups() {
                 id: "name",
                 header: "name",
                 cell: (item: any) => (
-                  <Link to={item.name}>{item.name || "-"}</Link>
+                  <Link to={encodeURIComponent(item.name)}>{item.name || "-"}</Link>
                 ),
                 isRowHeader: true,
               },

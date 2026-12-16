@@ -1,8 +1,9 @@
+import { apiUrl } from "@/lib/api";
 import {
   ScrollRestoration,
   useLoaderData,
   useNavigate,
-} from "react-router-dom";
+} from "react-router";
 import { Helmet } from "react-helmet-async";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Button from "@cloudscape-design/components/button";
@@ -17,7 +18,7 @@ function Index() {
   const submitPush = async () => {
     const msg = prompt("Input commit message.");
     if (msg) {
-      const res = await fetch(`/api/git/exec/push`, {
+      const res = await fetch(apiUrl`/api/git/exec/push`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ msg }),
@@ -34,7 +35,7 @@ function Index() {
   };
   const submitPull = async () => {
     if (confirm("Do you want to run git pull?")) {
-      const res = await fetch(`/api/git/exec/pull`, {
+      const res = await fetch(apiUrl`/api/git/exec/pull`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
@@ -50,7 +51,7 @@ function Index() {
     }
   };
   const submitDiff = async () => {
-    const res = await fetch(`/api/git/exec/diff`, {
+    const res = await fetch(apiUrl`/api/git/exec/diff`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),

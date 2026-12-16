@@ -1,13 +1,13 @@
-import { RouterProvider, createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import router from "./router";
-import SuspenseLoader from "./components/SuspenseLoader";
 // import { useState } from 'react'
 import "./App.css";
 
 function App() {
   const content = createBrowserRouter(router);
   return (
-    <RouterProvider router={content} fallbackElement={<SuspenseLoader />} />
+    <RouterProvider router={content} />
   );
 }
 

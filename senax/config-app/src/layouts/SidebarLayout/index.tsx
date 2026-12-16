@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useState } from "react";
 import { AppLayout } from "@cloudscape-design/components";
 import SideNavigation from "@cloudscape-design/components/side-navigation";
 import BreadcrumbGroup from "@cloudscape-design/components/breadcrumb-group";
-import { Outlet, useMatches, useNavigate } from "react-router-dom";
+import { Outlet, useMatches, useNavigate } from "react-router";
 
 interface Props {
   children?: ReactNode;
@@ -47,7 +47,7 @@ export default function SidebarLayout(props: Props) {
               items: db.map((db) => ({
                 type: "link",
                 text: db,
-                href: "/db/" + db,
+                href: "/db/" + encodeURIComponent(db),
               })),
             },
             {
@@ -61,7 +61,7 @@ export default function SidebarLayout(props: Props) {
               items: api.map((api) => ({
                 type: "link",
                 text: api,
-                href: "/api_server/" + api,
+                href: "/api_server/" + encodeURIComponent(api),
               })),
             },
             {
