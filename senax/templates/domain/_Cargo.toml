@@ -7,6 +7,9 @@ publish = false
 [features]
 mock = ["mockall"]
 
+[lints]
+workspace = true
+
 [dependencies]
 base_domain = { path = "base_domain" }
 anyhow.workspace = true

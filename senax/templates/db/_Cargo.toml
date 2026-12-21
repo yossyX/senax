@@ -9,6 +9,9 @@ etcd = [ "senax-common/etcd", "_base/etcd" ]
 seed_schema = [ "schemars", "_base/seed_schema" ]
 production_mode = [ "_base/production_mode" ]
 
+[lints]
+workspace = true
+
 [dependencies]
 _base = { package = "_db_@{ db|snake }@", path = "base" }
 @%- if !config.exclude_from_domain %@

@@ -9,6 +9,9 @@ etcd = [ "senax-common/etcd" ]
 seed_schema = [ "schemars" ]
 production_mode = []
 
+[lints]
+workspace = true
+
 [dependencies]
 @%- if !config.exclude_from_domain %@
 base_domain = { path = "../../../1_domain/base_domain" }

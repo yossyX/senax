@@ -7,6 +7,9 @@ publish = false
 [features]
 seed_schema = []
 
+[lints]
+workspace = true
+
 [dependencies]
 
 anyhow.workspace = true

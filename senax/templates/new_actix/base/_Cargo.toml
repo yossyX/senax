@@ -7,6 +7,9 @@ publish = false
 [features]
 js_updater = ["rquickjs"]
 
+[lints]
+workspace = true
+
 [dependencies]
 domain = { path = "../../1_domain" }
 

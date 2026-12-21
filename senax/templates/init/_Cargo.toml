@@ -10,6 +10,9 @@ strip = true
 lto = "thin"
 codegen-units = 1
 
+[workspace.lints.cargo]
+unused_dependencies = "allow"
+
 [workspace.dependencies]
 ahash = "0.8"
 anyhow = "1.0"

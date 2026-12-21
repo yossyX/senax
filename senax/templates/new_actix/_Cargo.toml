@@ -12,6 +12,9 @@ etcd = ["senax-common/etcd"]
 graphiql = []
 session = ["senax-actix-session"]
 
+[lints]
+workspace = true
+
 [dependencies]
 _@{ name }@ = { path = "base" }
 domain = { path = "../1_domain" }
