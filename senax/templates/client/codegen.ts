@@ -23,7 +23,8 @@ const config: CodegenConfig = {
       },
       plugins: [],
       config: {
-        enumsAsTypes: true
+        enumsAsTypes: true,
+        defaultScalarType: 'any'
       }
     },
     'introspection.json': {
