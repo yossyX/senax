@@ -28,7 +28,7 @@ clap.workspace = true
 dotenvy.workspace = true
 env_logger = "0.11"
 futures.workspace = true
-jsonwebtoken = "9.1.0"
+jsonwebtoken = { version = "10.4", features = ["aws_lc_rs"] }
 log.workspace = true
 mimalloc = "0.1"
 obfstr = "0.4.3"
@@ -44,8 +44,8 @@ time = "0.3.5"
 tokio.workspace = true
 tracing.workspace = true
 utoipa = { workspace = true, features = ["actix_extras"] }
-utoipa-actix-web = "0.1"
-utoipa-swagger-ui = { version = "9.0.1", features = ["actix-web"] }
+utoipa-actix-web.workspace = true
+utoipa-swagger-ui = { version = "10.0.1", features = ["actix-web"] }
 uuid.workspace = true
 validator.workspace = true
 

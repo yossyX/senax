@@ -12,7 +12,7 @@
 /// # Examples
 ///
 /// ```rust
-/// use senax_pgsql_parser::convert_mysql_placeholders_to_postgresql;
+/// use senax_common::convert_mysql_placeholders_to_postgresql;
 ///
 /// // Basic placeholder conversion
 /// let mysql_sql = "SELECT * FROM users WHERE id = ? AND name = ?";

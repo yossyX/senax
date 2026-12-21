@@ -7,7 +7,7 @@ use senax_mysql_parser::create_table_options::TableOption;
 use serde::{Deserialize, Serialize};
 use sqlx::migrate::MigrateDatabase;
 use sqlx::pool::PoolConnection;
-use sqlx::{MySql, MySqlPool, Postgres, Row};
+use sqlx::{AssertSqlSafe, MySql, MySqlPool, Postgres, Row};
 use std::fmt::{self, Debug};
 
 use crate::common::{escape_db_identifier, yaml_value_to_str};
@@ -327,7 +327,7 @@ async fn get_mysql_table_list(conn: &mut PoolConnection<MySql>) -> Result<Vec<St
 }
 
 async fn get_mysql_table_def(conn: &mut PoolConnection<MySql>, table: &str) -> Result<Table> {
-    let row = sqlx::query(&format!("show create table `{}`;", table))
+    let row = sqlx::query(AssertSqlSafe(format!("show create table `{}`;", table)))
         .fetch_one(conn.as_mut())
         .await?;
     let def: String = row.get(1);

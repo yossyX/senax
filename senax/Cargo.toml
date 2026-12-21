@@ -1,6 +1,6 @@
 [package]
 name = "senax"
-version = "0.4.0-alpha.17"
+version = "0.4.0-alpha.18"
 edition = "2024"
 authors = ["yossyX"]
 license = "MIT OR Apache-2.0"
@@ -10,7 +10,8 @@ homepage = "https://yossyx.github.io/senax/"
 keywords = ["senax", "database", "orm", "sqlx", "async"]
 categories = ["database"]
 readme = "../README.md"
-rust-version = "1.90"
+rust-version = "1.94"
+default-run = "senax"
 
 [features]
 default = ["config"]
@@ -46,13 +47,13 @@ schemars = { version = "0.8.22", features = ["indexmap2", "preserve_order"] }
 semver = "1.0.22"
 senax-inflector = "0.1.1"
 senax-mysql-parser = { version = "=0.1.10" }
-senax-pgsql-parser = "=0.1.1"
+senax-pgsql-parser = "=0.2.1"
 serde = { version = "1.0", features = ["derive", "rc"] }
 serde_json = { version = "1.0", features = ["preserve_order"] }
 serde_yaml = "0.9"
 sha2 = "0.10.6"
 shell-escape = "0.1.5"
-sqlx = { version = "0.7.3", features = ["runtime-tokio", "tls-native-tls", "mysql", "postgres"] }
+sqlx = { version = "0.9.1", features = ["runtime-tokio", "tls-native-tls", "mysql", "postgres"] }
 strum = "0.27"
 strum_macros = "0.27"
 syn = "2.0.48"

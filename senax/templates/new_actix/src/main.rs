@@ -400,6 +400,7 @@ async fn main() -> Result<()> {
         );
         app
     })
+    .auto_h2c(false)
     .listen(listeners.remove(&port).unwrap())?;
 
     kill_parent();

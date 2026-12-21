@@ -2,6 +2,9 @@
 resolver = "2"
 members = ["1_domain", "2_db"]
 
+[profile.dev]
+debug = 0
+
 [profile.release]
 strip = true
 lto = "thin"
@@ -43,7 +46,8 @@ strum_macros = "0.27"
 thiserror = "2"
 tokio = { version = "1.41", features = ["rt-multi-thread", "sync", "macros"] }
 tracing = { version = "0.1", features = ["release_max_level_info", "log-always"] }
-utoipa = { version = "5.2.0", features = ["chrono", "decimal", "uuid", "rc_schema"] }
+utoipa = { version = "6.0.0", features = ["chrono", "decimal", "uuid", "rc_schema"] }
+utoipa-actix-web = "0.2"
 uuid = { version = "1.6.1", features = ["v6", "v7", "fast-rng", "serde"] }
 validator = { version = "0.20", features = ["derive"] }
 @{-"\n"}@

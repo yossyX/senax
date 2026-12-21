@@ -20,7 +20,7 @@ base64.workspace = true
 chrono.workspace = true
 derive_more.workspace = true
 futures.workspace = true
-jsonwebtoken = "9.1.0"
+jsonwebtoken = { version = "10.4", features = ["aws_lc_rs"] }
 log.workspace = true
 mime = "0.3"
 obfstr = "0.4.3"

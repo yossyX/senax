@@ -20,17 +20,12 @@ use std::{convert::TryInto, fmt::Display, str::FromStr};
     JsonSchema,
 )]
 #[cfg_attr(
-    feature = "graphql6",
-    derive(graphql6::SimpleObject, graphql6::InputObject)
+    feature = "graphql",
+    derive(graphql::SimpleObject, graphql::InputObject)
 )]
-#[cfg_attr(feature = "graphql6", graphql(input_name = "GeoPointInput"))]
-#[cfg_attr(
-    feature = "graphql7",
-    derive(graphql7::SimpleObject, graphql7::InputObject)
-)]
-#[cfg_attr(feature = "graphql7", graphql(input_name = "GeoPointInput"))]
-#[cfg_attr(feature = "utoipa5", derive(utoipa5::ToSchema))]
-#[cfg_attr(feature = "utoipa5", schema(as = GeoPointInput))]
+#[cfg_attr(feature = "graphql", graphql(input_name = "GeoPointInput"))]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
+#[cfg_attr(feature = "utoipa", schema(as = GeoPointInput))]
 pub struct GeoPoint {
     pub lat: f64,
     pub lng: f64,

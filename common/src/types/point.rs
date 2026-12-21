@@ -20,17 +20,12 @@ use std::{convert::TryInto, fmt::Display, str::FromStr};
     JsonSchema,
 )]
 #[cfg_attr(
-    feature = "graphql6",
-    derive(graphql6::SimpleObject, graphql6::InputObject)
+    feature = "graphql",
+    derive(graphql::SimpleObject, graphql::InputObject)
 )]
-#[cfg_attr(feature = "graphql6", graphql(input_name = "PointInput"))]
-#[cfg_attr(
-    feature = "graphql7",
-    derive(graphql7::SimpleObject, graphql7::InputObject)
-)]
-#[cfg_attr(feature = "graphql7", graphql(input_name = "PointInput"))]
-#[cfg_attr(feature = "utoipa5", derive(utoipa5::ToSchema))]
-#[cfg_attr(feature = "utoipa5", schema(as = PointInput))]
+#[cfg_attr(feature = "graphql", graphql(input_name = "PointInput"))]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
+#[cfg_attr(feature = "utoipa", schema(as = PointInput))]
 pub struct Point {
     pub x: f64,
     pub y: f64,
